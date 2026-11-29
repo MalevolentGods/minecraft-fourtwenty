@@ -30,6 +30,8 @@ public final class ModTieDye {
             BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(0.8f).sound(SoundType.WOOL)));
     public static final DeferredHolder<Item, TieDyeItem> HEMP_ITEM = ITEMS.register("tie_dyed_hemp", () -> new TieDyeItem(HEMP.get(), new Item.Properties()));
 
+    public static final DeferredHolder<Item, HippieHelperItem> HIPPIE_HELPER = ITEMS.register("hippie_helper", () -> new HippieHelperItem(new Item.Properties()));
+
     /** Every tie-dyed block, for the block entity type and the colour handlers. */
     public static List<Block> blocks() {
         List<Block> out = new ArrayList<>();
@@ -61,6 +63,7 @@ public final class ModTieDye {
         ENTITIES.register(bus);
         bus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() != com.malevolentgods.fourtwenty.registry.ModCreativeTabs.FOUR_TWENTY_TAB.getKey()) return;
+            event.accept(HIPPIE_HELPER.get());
             for (int p = 0; p < com.malevolentgods.fourtwenty.domain.tiedye.TieDyeRules.PATTERNS.size(); p++) {
                 event.accept(stack(HEMP_ITEM.get(), new TieDye(p, Colourways.list().get(p % Colourways.list().size()).id()), 1));
             }

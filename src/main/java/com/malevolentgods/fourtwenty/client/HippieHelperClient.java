@@ -1,0 +1,70 @@
+package com.malevolentgods.fourtwenty.client;
+
+import com.malevolentgods.fourtwenty.domain.tiedye.HippieRules;
+import com.malevolentgods.fourtwenty.tiedye.HippieHelperItem;
+import com.malevolentgods.fourtwenty.tiedye.HippieNetwork;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+import javax.annotation.Nullable;
+
+/** The Hippie Helper on the client: sneak and scroll picks the square's size, and an outline shows where the square would go. */
+@EventBusSubscriber(modid = "fourtwenty", value = Dist.CLIENT)
+public final class HippieHelperClient {
+    private HippieHelperClient() {}
+
+    static @Nullable InteractionHand helperHand() {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return null;
+        for (InteractionHand hand : InteractionHand.values()) if (player.getItemInHand(hand).getItem() instanceof HippieHelperItem) return hand;
+        return null;
+    }
+
+    @SubscribeEvent
+    public static void scroll(InputEvent.MouseScrollingEvent event) {
+        var mc = Minecraft.getInstance();
+        var player = mc.player;
+        InteractionHand hand = helperHand();
+        if (player == null || mc.screen != null || hand == null || !player.isShiftKeyDown() || event.getScrollDeltaY() == 0) return;
+        event.setCanceled(true);
+        var helper = player.getItemInHand(hand);
+        int size = HippieRules.scroll(HippieHelperItem.size(helper), event.getScrollDeltaY() > 0 ? 1 : -1);
+        HippieHelperItem.setSize(helper, size);
+        HippieNetwork.send(size);
+        player.displayClientMessage(HippieHelperItem.sizeLine(helper), true);
+    }
+
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        var mc = Minecraft.getInstance();
+        InteractionHand hand = helperHand();
+        if (mc.player == null || mc.level == null || hand == null || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+        var plan = HippieHelperItem.plan(mc.level, mc.player, hand, hit);
+        if (plan.problem() == HippieHelperItem.Problem.NO_BLOCKS) return;
+        boolean tooFew = plan.problem() == HippieHelperItem.Problem.TOO_FEW;
+        Vec3 camera = event.getCamera().getPosition();
+        PoseStack pose = event.getPoseStack();
+        var buffers = mc.renderBuffers().bufferSource();
+        var lines = buffers.getBuffer(RenderType.lines());
+        for (int i = 0; i < plan.cells().size(); i++) {
+            boolean ok = plan.free().get(i) && !tooFew;
+            AABB box = new AABB(plan.cells().get(i)).inflate(-0.03).move(-camera.x, -camera.y, -camera.z);
+            if (ok) LevelRenderer.renderLineBox(pose, lines, box, 0.55f, 1f, 0.55f, 0.9f);
+            else LevelRenderer.renderLineBox(pose, lines, box, 1f, 0.3f, 0.3f, 0.9f);
+        }
+        buffers.endBatch(RenderType.lines());
+    }
+}

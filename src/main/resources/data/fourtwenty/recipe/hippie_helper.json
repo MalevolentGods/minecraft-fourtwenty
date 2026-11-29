@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " T ",
+    "SHS",
+    " S "
+  ],
+  "key": {
+    "T": { "item": "minecraft:string" },
+    "S": { "item": "minecraft:stick" },
+    "H": { "item": "fourtwenty:natural_hemp" }
+  },
+  "result": { "id": "fourtwenty:hippie_helper", "count": 1 },
+  "show_notification": true
+}

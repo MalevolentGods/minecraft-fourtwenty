@@ -29,6 +29,10 @@ public final class ModDataComponents {
             () -> DataComponentType.<com.malevolentgods.fourtwenty.tiedye.TieDye>builder().persistent(com.malevolentgods.fourtwenty.tiedye.TieDye.CODEC)
                     .networkSynchronized(com.malevolentgods.fourtwenty.tiedye.TieDye.STREAM_CODEC).build());
 
+    /** The Hippie Helper's chosen square size, 1 to 5. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> HIPPIE_SIZE = COMPONENTS.register("hippie_size",
+            () -> DataComponentType.<Integer>builder().persistent(Codec.intRange(1, 5)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
     /** The traits of seeds, buds and joints. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Traits>> TRAITS = COMPONENTS.register("traits",
             () -> DataComponentType.<Traits>builder().persistent(Traits.CODEC).networkSynchronized(Traits.STREAM_CODEC).build());
