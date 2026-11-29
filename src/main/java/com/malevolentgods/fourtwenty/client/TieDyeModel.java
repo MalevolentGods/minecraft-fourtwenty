@@ -25,8 +25,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * A tie-dyed full block that spreads its pattern over a square of blocks (specs/018-tie-dye-shack FR-013c, research R11). Each face
- * reads its plane's fit (square size n, cell i, j) from the block entity's model data and draws the pattern's n-sized sprite, its four
- * slot layers tinted 0-3, over just that cell's slice. u runs with the world's x (or z), v from the top of a wall or the low z of a floor,
+ * reads its plane's fit (square size n, cell i, j) from the block entity's model data and draws the pattern's one 512 px picture,
+ * its four slot layers tinted 0-3, over just that cell's 1/n slice. u runs with the world's x (or z), v from the top of a wall or the low z of a floor,
  * so slices meet across blocks. Quads are cached per face, pattern and fit.
  */
 final class TieDyeModel extends BakedModelWrapper<BakedModel> {
@@ -67,7 +67,7 @@ final class TieDyeModel extends BakedModelWrapper<BakedModel> {
         List<BakedQuad> out = new ArrayList<>(TieDyeRules.SLOTS);
         for (int slot = 0; slot < TieDyeRules.SLOTS; slot++) {
             TextureAtlasSprite sprite = atlas.getSprite(ResourceLocation.fromNamespaceAndPath("fourtwenty",
-                    "block/tie_dye/" + TieDyeRules.PATTERNS.get(pattern) + "_" + n + "_" + slot));
+                    "block/tie_dye/" + TieDyeRules.PATTERNS.get(pattern) + "_" + slot));
             QuadBakingVertexConsumer quad = new QuadBakingVertexConsumer();
             quad.setSprite(sprite);
             quad.setDirection(side);

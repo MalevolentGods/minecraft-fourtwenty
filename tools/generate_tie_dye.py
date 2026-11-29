@@ -27,8 +27,7 @@ ASSETS = RES / 'assets/fourtwenty'
 TEX = ASSETS / 'textures/block/tie_dye'
 PATTERNS = ['crumple', 'stripes', 'bullseye', 'spiral', 'sunburst', 'shibori', 'heart', 'mandala']
 SLOTS = 4
-SIZE = 32          # px per block
-SQUARES = range(1, 6)
+SIZE = 512         # px of each pattern; one picture per slot serves every square size (a 5x5 slices it ~100 px a block)
 ART = ROOT / 'tools/tie_dye_art'
 KEYS = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)]
 
@@ -189,13 +188,14 @@ def cube_model(textures):
         elements.append({'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': faces})
     tex = {f's{k}': t for k, t in enumerate(textures)}
     tex['particle'] = textures[0]
-    return {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': tex, 'elements': elements}
+    # mipmapped, or a 512 px picture shrunk onto a distant block sparkles
+    return {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout_mipped', 'textures': tex, 'elements': elements}
 
 
 def hemp():
     for i, p in enumerate(PATTERNS):
         write_json(ASSETS / f'models/block/tie_dyed_hemp_{p}.json',
-                   cube_model([f'fourtwenty:block/tie_dye/{p}_1_{k}' for k in range(SLOTS)]))
+                   cube_model([f'fourtwenty:block/tie_dye/{p}_{k}' for k in range(SLOTS)]))
     write_json(ASSETS / 'blockstates/tie_dyed_hemp.json',
                {'variants': {f'pattern={i}': {'model': f'fourtwenty:block/tie_dyed_hemp_{p}'} for i, p in enumerate(PATTERNS)}})
     write_json(ASSETS / 'models/item/tie_dyed_hemp.json', {
@@ -218,27 +218,21 @@ def lang(entries):
 
 
 def preview():
-    """Every pattern (rows) in every colourway (columns), at 4x, for looking at."""
+    """Every pattern (rows) in every colourway (columns), each shrunk to 96 px, for looking at."""
     data = json.loads((RES / 'data/fourtwenty/tie_dye/colourways.json').read_text(encoding='utf-8'))['colourways']
     pal = palette()
-    scale, gap = 2, 4
-    w = len(data) * (SIZE * scale + gap) + gap
-    h = len(PATTERNS) * (SIZE * scale + gap) + gap
-    sheet = Image.new('RGB', (w, h), (40, 34, 30))
+    tile_px, gap = 96, 4
+    sheet = Image.new('RGB', (len(data) * (tile_px + gap) + gap, len(PATTERNS) * (tile_px + gap) + gap), (40, 34, 30))
     for row, p in enumerate(PATTERNS):
-        ms = masks(p)
+        ms = [Image.open(TEX / f'{p}_{k}.png').convert('RGBA').resize((tile_px, tile_px), Image.NEAREST) for k in range(SLOTS)]
         for col, cw in enumerate(data):
-            tile = Image.new('RGB', (SIZE, SIZE))
-            tp = tile.load()
+            tile = Image.new('RGB', (tile_px, tile_px))
             for k, m in enumerate(ms):
                 rgb = pal.get(cw['colours'][k % len(cw['colours'])], (200, 185, 143))
-                mp = m.load()
-                for y in range(SIZE):
-                    for x in range(SIZE):
-                        if mp[x, y][3]:
-                            g = mp[x, y][0] / 255
-                            tp[x, y] = tuple(int(c * g) for c in rgb)
-            sheet.paste(tile.resize((SIZE * scale, SIZE * scale), Image.NEAREST), (gap + col * (SIZE * scale + gap), gap + row * (SIZE * scale + gap)))
+                g = m.split()[0]
+                layer = Image.merge('RGB', [g.point(lambda v, c=c: v * c // 255) for c in rgb])
+                tile.paste(layer, (0, 0), m.split()[3])
+            sheet.paste(tile, (gap + col * (tile_px + gap), gap + row * (tile_px + gap)))
     out = ROOT / 'build/tie_dye_preview.png'
     out.parent.mkdir(exist_ok=True)
     sheet.save(out)
@@ -260,15 +254,14 @@ def main():
     for old in TEX.glob('*.png'):
         old.unlink()
     for p in PATTERNS:
-        for n in SQUARES:
-            for k, img in enumerate(masks(p, SIZE * n)):
-                img.save(TEX / f'{p}_{n}_{k}.png')
+        for k, img in enumerate(masks(p, SIZE)):
+            img.save(TEX / f'{p}_{k}.png')
     # every size in the block atlas, though only the 1x1 is named by a model (the square sizes are picked in code)
     write_json(ASSETS.parent / 'minecraft/atlases/blocks.json',
                {'sources': [{'type': 'directory', 'source': 'block/tie_dye', 'prefix': 'block/tie_dye/'}]})
     hemp()
     lang({'block.fourtwenty.tie_dyed_hemp': 'Tie-Dyed Hemp'})
-    print(f'wrote {len(PATTERNS) * SLOTS * len(SQUARES)} masks and the tie-dyed hemp block; preview at {preview().relative_to(ROOT)}')
+    print(f'wrote {len(PATTERNS) * SLOTS} masks and the tie-dyed hemp block; preview at {preview().relative_to(ROOT)}')
 
 
 if __name__ == '__main__':

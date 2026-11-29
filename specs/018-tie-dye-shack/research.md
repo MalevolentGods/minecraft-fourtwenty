@@ -100,3 +100,8 @@ Decisions for spec 018. Each has the decision, why, and what else was weighed. F
   - Rugs fit on the floor plane. Couches and beds stay 1×1.
 - **Rationale**: the user's choice (A). One big image per pattern resamples to every size, so an image-generated pattern drops straight in.
 - **Alternatives**: a size chosen in the order, repeating on the world grid (B); squares and patterns wouldn't line up.
+
+- **Revised 2026-11-28 (the user asked for much higher resolution):** one 512 px picture per pattern and slot (32 in all, about 34 MB of
+  block atlas, ~45 MB with mipmaps) serves every square size: a cell of an n x n square samples its 1/n slice, so a lone block gets
+  512 px and a 5x5 about 100 px a block. Five sprites per size at 512 px a block would have been ~460 M px, past any GPU's atlas
+  limit. The blocks render `cutout_mipped`, or the big pictures sparkle at a distance.
