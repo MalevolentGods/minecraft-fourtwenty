@@ -53,8 +53,7 @@ public final class TieDyeBlocks {
             int size = placer instanceof net.minecraft.world.entity.player.Player player ? HippieHelperItem.heldSize(player) : 0;
             if (size > 0) {
                 TieDye look = stack.get(ModDataComponents.TIE_DYE.get());
-                TieDyeFits.pin(level, pos, com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.pinned(size, look == null ? 1 : look.square()),
-                        placer.getDirection());
+                TieDyeFits.pin(level, pos, com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.pinned(size, look == null ? 1 : look.square()));
             }
             TieDyeFits.refresh(level, pos);
         }

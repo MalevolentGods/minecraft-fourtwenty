@@ -3,13 +3,11 @@ package com.malevolentgods.fourtwenty.tiedye;
 import com.malevolentgods.fourtwenty.domain.tiedye.HippieRules;
 import com.malevolentgods.fourtwenty.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -20,7 +18,6 @@ import net.minecraft.world.phys.BlockHitResult;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -54,26 +51,6 @@ public class HippieHelperItem extends Item {
         return hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
     }
 
-    /** Where the tie-dyed block in {@code blocksHand} would go for this click, its square size and its square's blocks, or null. */
-    public record Preview(BlockPos at, int n, int plane, List<BlockPos> square) {}
-
-    public static @Nullable Preview preview(Level level, Player player, InteractionHand blocksHand, BlockHitResult hit) {
-        ItemStack blocks = player.getItemInHand(blocksHand);
-        TieDye look = blocks.getItem() instanceof TieDyeItem ? blocks.get(ModDataComponents.TIE_DYE.get()) : null;
-        int size = heldSize(player);
-        if (look == null || size == 0) return null;
-        int n = HippieRules.pinned(size, look.square());
-        BlockPos at = level.getBlockState(hit.getBlockPos()).canBeReplaced() ? hit.getBlockPos() : hit.getBlockPos().relative(hit.getDirection());
-        if (!level.getBlockState(at).canBeReplaced()) return null;
-        int plane = switch (hit.getDirection().getAxis()) { case X -> 0; case Z -> 1; case Y -> 2; };
-        String base = TieDyeFits.base(((BlockItem) blocks.getItem()).getBlock(), look.pattern(), look.colourway());
-        int[] fits = TieDyeFits.pinnedFits(level, at, base, n, player.getDirection());
-        int i = fits[plane * 3 + 1], j = fits[plane * 3 + 2];
-        List<BlockPos> square = new ArrayList<>();
-        for (int b = 0; b < n; b++) for (int a = 0; a < n; a++) square.add(TieDyeFits.offset(at, plane, a - i, b - j));
-        return new Preview(at, n, plane, square);
-    }
-
     /** In the main hand, a click places one tie-dyed block from the other hand (pinned, as the Helper's in hand). */
     @Override public @Nonnull InteractionResult useOn(@Nonnull UseOnContext context) {
         Player player = context.getPlayer();
@@ -94,12 +71,15 @@ public class HippieHelperItem extends Item {
         if (!player.isShiftKeyDown()) return InteractionResultHolder.pass(helper);
         if (!level.isClientSide()) {
             setSize(helper, HippieRules.scroll(size(helper), 1));
-            player.displayClientMessage(sizeLine(helper), true);
+            player.displayClientMessage(heldLine(helper), true);
         }
         return InteractionResultHolder.sidedSuccess(helper, level.isClientSide());
     }
 
     public static Component sizeLine(ItemStack helper) { return Component.translatable("tiedye.fourtwenty.hippie.size", size(helper)); }
+
+    /** The line kept on screen while a Helper is held: its size and how to change it. */
+    public static Component heldLine(ItemStack helper) { return Component.translatable("tiedye.fourtwenty.hippie.held", size(helper)); }
 
     @Override public void appendHoverText(@Nonnull ItemStack stack, @Nonnull TooltipContext context, @Nonnull List<Component> tooltip, @Nonnull TooltipFlag flag) {
         tooltip.add(sizeLine(stack).copy().withStyle(ChatFormatting.GRAY));

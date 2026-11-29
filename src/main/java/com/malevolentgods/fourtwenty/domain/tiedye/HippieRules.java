@@ -3,8 +3,8 @@ package com.malevolentgods.fourtwenty.domain.tiedye;
 /**
  * The Hippie Helper's rules (specs/018-tie-dye-shack): a tie-dyed block placed while the Helper is in hand is pinned to the Helper's
  * square size, 1 to {@link SquareFit#MAX} (never bigger than the block is dyed to spread across), instead of fitting itself to its
- * neighbours. A pinned block next to a pinned block of the same look and size carries on that block's square, so a whole wall tiles
- * with N x N repeats; one with no such neighbour starts a square of its own. Pure and tested.
+ * neighbours. In each layer, a group of joined pinned blocks of one look and size tiles in N x N squares from its low corner, on every
+ * side alike. Pure and tested.
  */
 public final class HippieRules {
     private HippieRules() {}
@@ -24,16 +24,8 @@ public final class HippieRules {
     public static int pinned(int size, int blocksSquare) { return Math.min(clamp(size), clamp(blocksSquare)); }
 
     /**
-     * A block's cell carried on from a pinned neighbour {@code (du, dv)} away along the plane whose cell is {@code (ni, nj)}, in squares
-     * of {@code n}.
+     * A pinned block's cell in its square, {@code (du, dv)} blocks along a layer from the low corner of the group of pinned blocks it's
+     * joined to: the group tiles in squares of {@code n} from that corner.
      */
-    public static int[] carryOn(int n, int ni, int nj, int du, int dv) {
-        return new int[] {Math.floorMod(ni - du, n), Math.floorMod(nj - dv, n)};
-    }
-
-    /**
-     * A block's cell along one axis when it starts a square: the corner the square grows away from. {@code grows} is +1 when the square
-     * should grow up the axis from this block (the placer's right, up, or away), -1 when down it.
-     */
-    public static int start(int n, int grows) { return grows >= 0 ? 0 : n - 1; }
+    public static int[] cell(int du, int dv, int n) { return new int[] {Math.floorMod(du, n), Math.floorMod(dv, n)}; }
 }

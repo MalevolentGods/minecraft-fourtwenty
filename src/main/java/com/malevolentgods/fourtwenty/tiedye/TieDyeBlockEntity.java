@@ -23,7 +23,7 @@ public class TieDyeBlockEntity extends BlockEntity {
     private int square = com.malevolentgods.fourtwenty.domain.tiedye.SquareFit.MAX;
     /** Its square in each plane (research R11): n, i, j for planes 0, 1, 2 (see {@link TieDyeFits}). */
     private int[] fits = {1, 0, 0, 1, 0, 0, 1, 0, 0};
-    /** The square size it's pinned to by a Hippie Helper (its fits then stay as placed), or 0 to fit itself to its neighbours. */
+    /** The square size it's pinned to by a Hippie Helper (it then tiles with the pinned blocks it touches), or 0 to fit itself to its neighbours. */
     private int pinned = 0;
     /** The fits for the custom model, client side. */
     public static final net.neoforged.neoforge.client.model.data.ModelProperty<int[]> FITS = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
@@ -46,10 +46,9 @@ public class TieDyeBlockEntity extends BlockEntity {
 
     public int pinned() { return pinned; }
 
-    /** Pins it to a square size with its cells already worked out (see {@link TieDyeFits#pin}). */
-    public void pin(int size, int[] next) {
+    /** Pins it to a square size; {@link TieDyeFits} then works out its cells from the pinned blocks it's joined to. */
+    public void pin(int size) {
         pinned = size;
-        fits = next.clone();
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }

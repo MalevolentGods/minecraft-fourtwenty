@@ -19,6 +19,7 @@ public final class TieDyeFits {
 
     public static void refresh(Level level, BlockPos changed) {
         if (level == null || level.isClientSide()) return;
+        refreshPinned(level, changed);
         Map<Long, String> looks = new HashMap<>();
         int r = SquareFit.MAX;
         for (BlockPos p : BlockPos.betweenClosed(changed.offset(-r, -r, -r), changed.offset(r, r, r))) {
@@ -53,46 +54,68 @@ public final class TieDyeFits {
     }
 
     /** Pins the block at {@code pos} to squares of {@code n} (a Hippie Helper was in hand when it went down). Server side. */
-    public static void pin(Level level, BlockPos pos, int n, net.minecraft.core.Direction facing) {
+    public static void pin(Level level, BlockPos pos, int n) {
         if (level == null || level.isClientSide() || !(level.getBlockEntity(pos) instanceof TieDyeBlockEntity be)) return;
-        be.pin(n, pinnedFits(level, pos, base(level.getBlockState(pos), be), n, facing));
+        be.pin(n);
     }
+
+    /** The most blocks one pinned group in one layer is walked for; a bigger group tiles from the corner of what was walked. */
+    public static final int GROUP_LIMIT = 4096;
 
     /**
-     * The fits a block of look {@code base} pinned to squares of {@code n} at {@code pos} takes: in each plane, it carries on the square of
-     * a pinned neighbour of the same look and size, or starts one that grows to the placer's right and up (on a floor, right and away).
+     * Retiles the pinned blocks around {@code changed}: in each plane, every group of connected pinned blocks of one look and one size
+     * in that layer tiles its pattern in N x N squares from its low corner, so a 3 x 3 wall shows its whole pattern front and back, and a
+     * 3 x 3 x 3 cube on all six sides, however it was built.
      */
-    public static int[] pinnedFits(Level level, BlockPos pos, String base, int n, net.minecraft.core.Direction facing) {
-        var right = facing.getClockWise();
-        int[] fits = new int[PLANES * 3];
-        int[][] steps = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+    private static void refreshPinned(Level level, BlockPos changed) {
+        int[][] steps = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}};
         for (int plane = 0; plane < PLANES; plane++) {
-            int[] cell = null;
+            java.util.Set<Long> done = new java.util.HashSet<>();
             for (int[] d : steps) {
-                BlockPos at = offset(pos, plane, d[0], d[1]);
-                if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof TieDyeBlockEntity other) || other.pinned() != n) continue;
-                if (!base.equals(base(level.getBlockState(at), other))) continue;
-                int[] f = other.fits();
-                cell = com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.carryOn(n, f[plane * 3 + 1], f[plane * 3 + 2], d[0], d[1]);
-                break;
+                BlockPos seed = offset(changed, plane, d[0], d[1]);
+                String key = pinKey(level, seed);
+                if (key == null || done.contains(seed.asLong())) continue;
+                java.util.List<BlockPos> group = new java.util.ArrayList<>();
+                java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+                queue.add(seed.immutable());
+                done.add(seed.asLong());
+                int minU = Integer.MAX_VALUE, minV = Integer.MAX_VALUE;
+                while (!queue.isEmpty() && group.size() < GROUP_LIMIT) {
+                    BlockPos p = queue.poll();
+                    group.add(p);
+                    minU = Math.min(minU, u(p, plane));
+                    minV = Math.min(minV, v(p, plane));
+                    for (int k = 1; k < steps.length; k++) {
+                        BlockPos q = offset(p, plane, steps[k][0], steps[k][1]);
+                        if (!done.contains(q.asLong()) && key.equals(pinKey(level, q))) {
+                            done.add(q.asLong());
+                            queue.add(q);
+                        }
+                    }
+                }
+                for (BlockPos p : group) {
+                    if (!(level.getBlockEntity(p) instanceof TieDyeBlockEntity be)) continue;
+                    int n = be.pinned();
+                    int[] cell = com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.cell(u(p, plane) - minU, v(p, plane) - minV, n);
+                    int[] fits = be.fits();
+                    fits[plane * 3] = n;
+                    fits[plane * 3 + 1] = cell[0];
+                    fits[plane * 3 + 2] = cell[1];
+                    be.setFits(fits);
+                }
             }
-            if (cell == null) {
-                int uGrows = plane == 0 ? (right.getAxis() == net.minecraft.core.Direction.Axis.Z ? right.getStepZ() : facing.getStepZ())
-                        : (right.getAxis() == net.minecraft.core.Direction.Axis.X ? right.getStepX() : facing.getStepX());
-                int vGrows = plane < 2 ? 1 : (facing.getAxis() == net.minecraft.core.Direction.Axis.Z ? facing.getStepZ() : right.getStepZ());
-                cell = new int[] {com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.start(n, uGrows),
-                        com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.start(n, vGrows)};
-            }
-            fits[plane * 3] = n;
-            fits[plane * 3 + 1] = cell[0];
-            fits[plane * 3 + 2] = cell[1];
         }
-        return fits;
     }
 
-    /** The look string {@link #pinnedFits} matches on, for an item about to be placed. */
-    public static String base(net.minecraft.world.level.block.Block block, int pattern, String colourway) {
-        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + "|" + pattern + "|" + colourway;
+    /** A block's place along a plane's u and v axes (see {@link #offset}). */
+    private static int u(BlockPos p, int plane) { return plane == 0 ? p.getZ() : p.getX(); }
+
+    private static int v(BlockPos p, int plane) { return plane == 2 ? p.getZ() : p.getY(); }
+
+    /** A pinned block's look and size, or null if there's no pinned block there. */
+    private static String pinKey(Level level, BlockPos pos) {
+        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof TieDyeBlockEntity be) || be.pinned() == 0) return null;
+        return base(level.getBlockState(pos), be) + "|" + be.pinned();
     }
 
     /** A placed tie-dyed block's look as one string (block, pattern, colourway, square size), or null if there's none there. Memoised per refresh. */
