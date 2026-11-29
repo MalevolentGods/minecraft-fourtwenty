@@ -23,6 +23,8 @@ public class TieDyeBlockEntity extends BlockEntity {
     private int square = com.malevolentgods.fourtwenty.domain.tiedye.SquareFit.MAX;
     /** Its square in each plane (research R11): n, i, j for planes 0, 1, 2 (see {@link TieDyeFits}). */
     private int[] fits = {1, 0, 0, 1, 0, 0, 1, 0, 0};
+    /** The square size it's pinned to by a Hippie Helper (its fits then stay as placed), or 0 to fit itself to its neighbours. */
+    private int pinned = 0;
     /** The fits for the custom model, client side. */
     public static final net.neoforged.neoforge.client.model.data.ModelProperty<int[]> FITS = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
 
@@ -41,6 +43,16 @@ public class TieDyeBlockEntity extends BlockEntity {
     }
 
     public int[] fits() { return fits.clone(); }
+
+    public int pinned() { return pinned; }
+
+    /** Pins it to a square size with its cells already worked out (see {@link TieDyeFits#pin}). */
+    public void pin(int size, int[] next) {
+        pinned = size;
+        fits = next.clone();
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
 
     /** Set by {@link TieDyeFits}; sent to clients when it changes. */
     public void setFits(int[] next) {
@@ -78,6 +90,7 @@ public class TieDyeBlockEntity extends BlockEntity {
         tag.putString("colourway", colourway);
         tag.putInt("square", square);
         tag.putIntArray("fits", fits);
+        if (pinned > 0) tag.putInt("pinned", pinned);
     }
 
     @Override protected void loadAdditional(@Nonnull CompoundTag tag, @Nonnull HolderLookup.Provider registries) {
@@ -86,6 +99,7 @@ public class TieDyeBlockEntity extends BlockEntity {
         int[] beforeFits = fits;
         if (tag.contains("colourway")) colourway = tag.getString("colourway");
         if (tag.contains("square")) square = tag.getInt("square");
+        pinned = tag.getInt("pinned");
         if (tag.contains("fits")) {
             int[] f = tag.getIntArray("fits");
             if (f.length == fits.length) fits = f;
@@ -101,6 +115,7 @@ public class TieDyeBlockEntity extends BlockEntity {
         CompoundTag tag = super.getUpdateTag(registries);
         tag.putString("colourway", colourway);
         tag.putIntArray("fits", fits);
+        if (pinned > 0) tag.putInt("pinned", pinned);
         return tag;
     }
 

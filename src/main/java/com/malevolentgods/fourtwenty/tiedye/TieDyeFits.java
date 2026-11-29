@@ -22,7 +22,7 @@ public final class TieDyeFits {
         Map<Long, String> looks = new HashMap<>();
         int r = SquareFit.MAX;
         for (BlockPos p : BlockPos.betweenClosed(changed.offset(-r, -r, -r), changed.offset(r, r, r))) {
-            if (!(level.getBlockEntity(p) instanceof TieDyeBlockEntity be)) continue;
+            if (!(level.getBlockEntity(p) instanceof TieDyeBlockEntity be) || be.pinned() > 0) continue;
             String look = look(level, p, looks);
             if (look == null) continue;
             int[] fits = new int[PLANES * 3];
@@ -47,6 +47,54 @@ public final class TieDyeFits {
         };
     }
 
+    /** A block's look without its square size: what a pinned block must share with a pinned neighbour to carry on its square. */
+    private static String base(net.minecraft.world.level.block.state.BlockState state, TieDyeBlockEntity be) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()) + "|" + state.getValue(TieDyeBlocks.PATTERN) + "|" + be.colourway();
+    }
+
+    /** Pins the block at {@code pos} to squares of {@code n} (a Hippie Helper was in hand when it went down). Server side. */
+    public static void pin(Level level, BlockPos pos, int n, net.minecraft.core.Direction facing) {
+        if (level == null || level.isClientSide() || !(level.getBlockEntity(pos) instanceof TieDyeBlockEntity be)) return;
+        be.pin(n, pinnedFits(level, pos, base(level.getBlockState(pos), be), n, facing));
+    }
+
+    /**
+     * The fits a block of look {@code base} pinned to squares of {@code n} at {@code pos} takes: in each plane, it carries on the square of
+     * a pinned neighbour of the same look and size, or starts one that grows to the placer's right and up (on a floor, right and away).
+     */
+    public static int[] pinnedFits(Level level, BlockPos pos, String base, int n, net.minecraft.core.Direction facing) {
+        var right = facing.getClockWise();
+        int[] fits = new int[PLANES * 3];
+        int[][] steps = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        for (int plane = 0; plane < PLANES; plane++) {
+            int[] cell = null;
+            for (int[] d : steps) {
+                BlockPos at = offset(pos, plane, d[0], d[1]);
+                if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof TieDyeBlockEntity other) || other.pinned() != n) continue;
+                if (!base.equals(base(level.getBlockState(at), other))) continue;
+                int[] f = other.fits();
+                cell = com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.carryOn(n, f[plane * 3 + 1], f[plane * 3 + 2], d[0], d[1]);
+                break;
+            }
+            if (cell == null) {
+                int uGrows = plane == 0 ? (right.getAxis() == net.minecraft.core.Direction.Axis.Z ? right.getStepZ() : facing.getStepZ())
+                        : (right.getAxis() == net.minecraft.core.Direction.Axis.X ? right.getStepX() : facing.getStepX());
+                int vGrows = plane < 2 ? 1 : (facing.getAxis() == net.minecraft.core.Direction.Axis.Z ? facing.getStepZ() : right.getStepZ());
+                cell = new int[] {com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.start(n, uGrows),
+                        com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.start(n, vGrows)};
+            }
+            fits[plane * 3] = n;
+            fits[plane * 3 + 1] = cell[0];
+            fits[plane * 3 + 2] = cell[1];
+        }
+        return fits;
+    }
+
+    /** The look string {@link #pinnedFits} matches on, for an item about to be placed. */
+    public static String base(net.minecraft.world.level.block.Block block, int pattern, String colourway) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block) + "|" + pattern + "|" + colourway;
+    }
+
     /** A placed tie-dyed block's look as one string (block, pattern, colourway, square size), or null if there's none there. Memoised per refresh. */
     private static String look(Level level, BlockPos pos, Map<Long, String> memo) {
         long key = pos.asLong();
@@ -54,8 +102,8 @@ public final class TieDyeFits {
         String out = null;
         if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof TieDyeBlockEntity be) {
             var state = level.getBlockState(pos);
-            out = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()) + "|" + state.getValue(TieDyeBlocks.PATTERN) + "|" + be.colourway()
-                    + "|" + be.square();
+            // a pinned block keeps its own square, so it never counts towards a neighbour's
+            out = be.pinned() > 0 ? null : base(state, be) + "|" + be.square();
         }
         memo.put(key, out);
         return out;

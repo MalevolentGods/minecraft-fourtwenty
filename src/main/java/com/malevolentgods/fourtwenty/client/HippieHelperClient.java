@@ -52,19 +52,16 @@ public final class HippieHelperClient {
         var mc = Minecraft.getInstance();
         InteractionHand hand = helperHand();
         if (mc.player == null || mc.level == null || hand == null || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
-        var plan = HippieHelperItem.plan(mc.level, mc.player, hand, hit);
-        if (plan.problem() == HippieHelperItem.Problem.NO_BLOCKS) return;
-        boolean tooFew = plan.problem() == HippieHelperItem.Problem.TOO_FEW;
+        var preview = HippieHelperItem.preview(mc.level, mc.player, HippieHelperItem.otherHand(hand), hit);
+        if (preview == null) return;
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         var buffers = mc.renderBuffers().bufferSource();
         var lines = buffers.getBuffer(RenderType.lines());
-        for (int i = 0; i < plan.cells().size(); i++) {
-            boolean ok = plan.free().get(i) && !tooFew;
-            AABB box = new AABB(plan.cells().get(i)).inflate(-0.03).move(-camera.x, -camera.y, -camera.z);
-            if (ok) LevelRenderer.renderLineBox(pose, lines, box, 0.55f, 1f, 0.55f, 0.9f);
-            else LevelRenderer.renderLineBox(pose, lines, box, 1f, 0.3f, 0.3f, 0.9f);
-        }
+        // the whole square the block joins, faintly, and the block itself brighter
+        AABB square = new AABB(preview.square().get(0)).minmax(new AABB(preview.square().get(preview.square().size() - 1)));
+        LevelRenderer.renderLineBox(pose, lines, square.inflate(0.01).move(-camera.x, -camera.y, -camera.z), 0.55f, 1f, 0.55f, 0.8f);
+        LevelRenderer.renderLineBox(pose, lines, new AABB(preview.at()).inflate(-0.03).move(-camera.x, -camera.y, -camera.z), 1f, 1f, 1f, 0.9f);
         buffers.endBatch(RenderType.lines());
     }
 }

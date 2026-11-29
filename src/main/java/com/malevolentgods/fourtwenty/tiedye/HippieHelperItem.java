@@ -4,7 +4,6 @@ import com.malevolentgods.fourtwenty.domain.tiedye.HippieRules;
 import com.malevolentgods.fourtwenty.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -17,10 +16,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -28,10 +24,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Hippie Helper (specs/018-tie-dye-shack): with tie-dyed blocks in the other hand, a click lays a whole N x N square of them against
- * the face clicked, so a big pattern goes down in one go. Sneak and scroll (or sneak and use it in the air) to pick N, 1 to 5; it never
- * lays a square bigger than the blocks are dyed to spread across. On a wall the square runs right and up from the block clicked; on a
- * floor or ceiling, right and away.
+ * The Hippie Helper (specs/018-tie-dye-shack): while it's in either hand, every tie-dyed block placed is pinned to its square size, 1 x 1
+ * to 5 x 5, rather than fitting itself to its neighbours (see {@link com.malevolentgods.fourtwenty.domain.tiedye.HippieRules}). Sneak
+ * and scroll, or sneak and use it in the air, to change the size. Held in the main hand, a click places one block from the other hand.
  */
 public class HippieHelperItem extends Item {
     public HippieHelperItem(Properties properties) { super(properties.stacksTo(1)); }
@@ -43,76 +38,54 @@ public class HippieHelperItem extends Item {
 
     public static void setSize(ItemStack helper, int size) { helper.set(ModDataComponents.HIPPIE_SIZE.get(), HippieRules.clamp(size)); }
 
-    /** Why a square can't go down. */
-    public enum Problem {
-        NO_BLOCKS("tiedye.fourtwenty.hippie.need_blocks"), TOO_FEW("tiedye.fourtwenty.hippie.too_few"), BLOCKED("tiedye.fourtwenty.hippie.blocked");
-
-        public final String key;
-
-        Problem(String key) { this.key = key; }
+    /** The hand holding a Helper, main hand first, or null. */
+    public static @Nullable InteractionHand helperHand(Player player) {
+        for (InteractionHand hand : InteractionHand.values()) if (player.getItemInHand(hand).getItem() instanceof HippieHelperItem) return hand;
+        return null;
     }
 
-    /** Where a square would go: its side, its cells, which are free, and what (if anything) stops it. Worked out alike on client and server. */
-    public record Plan(int n, Direction face, List<BlockPos> cells, List<Boolean> free, @Nullable Problem problem) {}
-
-    /** The hand holding the tie-dyed blocks, given the hand holding the Helper. */
-    public static InteractionHand otherHand(InteractionHand helperHand) {
-        return helperHand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    /** The size a player's Helper pins blocks to, or 0 if they hold none. */
+    public static int heldSize(Player player) {
+        InteractionHand hand = helperHand(player);
+        return hand == null ? 0 : size(player.getItemInHand(hand));
     }
 
-    public static Plan plan(Level level, Player player, InteractionHand helperHand, BlockHitResult hit) {
-        ItemStack helper = player.getItemInHand(helperHand);
-        ItemStack blocks = player.getItemInHand(otherHand(helperHand));
+    public static InteractionHand otherHand(InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+    }
+
+    /** Where the tie-dyed block in {@code blocksHand} would go for this click, its square size and its square's blocks, or null. */
+    public record Preview(BlockPos at, int n, int plane, List<BlockPos> square) {}
+
+    public static @Nullable Preview preview(Level level, Player player, InteractionHand blocksHand, BlockHitResult hit) {
+        ItemStack blocks = player.getItemInHand(blocksHand);
         TieDye look = blocks.getItem() instanceof TieDyeItem ? blocks.get(ModDataComponents.TIE_DYE.get()) : null;
-        int n = HippieRules.laid(size(helper), look == null ? 1 : look.square());
-        Direction face = hit.getDirection();
-        BlockPos start = level.getBlockState(hit.getBlockPos()).canBeReplaced() ? hit.getBlockPos() : hit.getBlockPos().relative(face);
-        Direction u, v;
-        if (face.getAxis() == Direction.Axis.Y) {
-            v = player.getDirection();
-            u = v.getClockWise();
-        } else {
-            u = face.getCounterClockWise();
-            v = Direction.UP;
-        }
-        BlockState state = look == null ? null : ((BlockItem) blocks.getItem()).getBlock().defaultBlockState();
-        List<BlockPos> cells = new ArrayList<>();
-        List<Boolean> free = new ArrayList<>();
-        boolean allFree = true;
-        for (int[] c : HippieRules.cells(n)) {
-            BlockPos p = start.relative(u, c[0]).relative(v, c[1]);
-            boolean ok = level.isInWorldBounds(p) && level.getBlockState(p).canBeReplaced() && player.mayUseItemAt(p, face, blocks)
-                    && (state == null || level.isUnobstructed(state, p, CollisionContext.of(player)));
-            cells.add(p);
-            free.add(ok);
-            allFree &= ok;
-        }
-        Problem problem = look == null ? Problem.NO_BLOCKS
-                : !player.getAbilities().instabuild && blocks.getCount() < HippieRules.needed(n) ? Problem.TOO_FEW
-                : !allFree ? Problem.BLOCKED : null;
-        return new Plan(n, face, cells, free, problem);
+        int size = heldSize(player);
+        if (look == null || size == 0) return null;
+        int n = HippieRules.pinned(size, look.square());
+        BlockPos at = level.getBlockState(hit.getBlockPos()).canBeReplaced() ? hit.getBlockPos() : hit.getBlockPos().relative(hit.getDirection());
+        if (!level.getBlockState(at).canBeReplaced()) return null;
+        int plane = switch (hit.getDirection().getAxis()) { case X -> 0; case Z -> 1; case Y -> 2; };
+        String base = TieDyeFits.base(((BlockItem) blocks.getItem()).getBlock(), look.pattern(), look.colourway());
+        int[] fits = TieDyeFits.pinnedFits(level, at, base, n, player.getDirection());
+        int i = fits[plane * 3 + 1], j = fits[plane * 3 + 2];
+        List<BlockPos> square = new ArrayList<>();
+        for (int b = 0; b < n; b++) for (int a = 0; a < n; a++) square.add(TieDyeFits.offset(at, plane, a - i, b - j));
+        return new Preview(at, n, plane, square);
     }
 
+    /** In the main hand, a click places one tie-dyed block from the other hand (pinned, as the Helper's in hand). */
     @Override public @Nonnull InteractionResult useOn(@Nonnull UseOnContext context) {
         Player player = context.getPlayer();
         if (player == null) return InteractionResult.PASS;
-        Level level = context.getLevel();
-        InteractionHand hand = context.getHand();
-        BlockHitResult hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), context.isInside());
-        Plan plan = plan(level, player, hand, hit);
-        if (plan.problem() != null) {
-            if (!level.isClientSide()) player.displayClientMessage(Component.translatable(plan.problem().key, plan.n(), HippieRules.needed(plan.n())), true);
-            return InteractionResult.FAIL;
-        }
-        if (level.isClientSide()) return InteractionResult.SUCCESS;
-        InteractionHand blocksHand = otherHand(hand);
+        InteractionHand blocksHand = otherHand(context.getHand());
         ItemStack blocks = player.getItemInHand(blocksHand);
-        BlockItem item = (BlockItem) blocks.getItem();
-        for (BlockPos p : plan.cells()) {
-            if (blocks.isEmpty()) break;
-            item.place(new BlockPlaceContext(level, player, blocksHand, blocks, new BlockHitResult(Vec3.atCenterOf(p), plan.face(), p, false)));
+        if (!(blocks.getItem() instanceof TieDyeItem item)) {
+            if (!context.getLevel().isClientSide()) player.displayClientMessage(Component.translatable("tiedye.fourtwenty.hippie.need_blocks"), true);
+            return InteractionResult.PASS;
         }
-        return InteractionResult.CONSUME;
+        BlockHitResult hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), context.isInside());
+        return item.place(new BlockPlaceContext(player, blocksHand, blocks, hit));
     }
 
     /** Sneak and use it in the air: the next size up, wrapping back to 1. */

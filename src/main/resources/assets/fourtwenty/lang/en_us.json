@@ -2761,9 +2761,7 @@
   "tiedye.fourtwenty.orders.slot_empty": "Colour %s: none (click a colour below, or leave it empty)",
   "tiedye.fourtwenty.orders.colour_locked": "The Weed College hasn't researched this colour yet.",
   "item.fourtwenty.hippie_helper": "Hippie Helper",
-  "tiedye.fourtwenty.hippie.size": "Lays %1$sx%1$s squares",
-  "tiedye.fourtwenty.hippie.how": "Tie-dye in your other hand. Sneak and scroll to change the size",
-  "tiedye.fourtwenty.hippie.need_blocks": "Hold tie-dyed blocks in your other hand",
-  "tiedye.fourtwenty.hippie.too_few": "A %1$sx%1$s square takes %2$s blocks",
-  "tiedye.fourtwenty.hippie.blocked": "Something's in the way of that square"
+  "tiedye.fourtwenty.hippie.size": "Places tie-dye in %1$sx%1$s squares",
+  "tiedye.fourtwenty.hippie.how": "Hold it while placing tie-dye. Sneak and scroll to change the size",
+  "tiedye.fourtwenty.hippie.need_blocks": "Hold tie-dyed blocks in your other hand"
 }

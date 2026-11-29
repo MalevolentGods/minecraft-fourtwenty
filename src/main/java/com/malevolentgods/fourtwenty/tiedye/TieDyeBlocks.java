@@ -50,6 +50,12 @@ public final class TieDyeBlocks {
         @Override public void setPlacedBy(@Nonnull net.minecraft.world.level.Level level, @Nonnull BlockPos pos, @Nonnull BlockState state,
                                           net.minecraft.world.entity.LivingEntity placer, @Nonnull ItemStack stack) {
             super.setPlacedBy(level, pos, state, placer, stack);
+            int size = placer instanceof net.minecraft.world.entity.player.Player player ? HippieHelperItem.heldSize(player) : 0;
+            if (size > 0) {
+                TieDye look = stack.get(ModDataComponents.TIE_DYE.get());
+                TieDyeFits.pin(level, pos, com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.pinned(size, look == null ? 1 : look.square()),
+                        placer.getDirection());
+            }
             TieDyeFits.refresh(level, pos);
         }
 
