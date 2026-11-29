@@ -60,6 +60,8 @@ public final class TieDyeShackGameTests {
             h.assertTrue("tiedye.fourtwenty.refused.pattern".equals(TieDyeNetwork.act(owner, add(colony, pos, 3, "ashtray", hemp, 8))), "Spiral needs its study");
             h.assertTrue(TieDyeNetwork.act(owner, add(colony, pos, 0, "ashtray", hemp, 8)) == null, "the owner orders Crumple hemp in Ashtray");
             h.assertTrue(TieDyeNetwork.act(owner, add(colony, pos, 0, "ashtray", hemp, 999)) != null, "not 999 at once");
+            h.assertTrue(TieDyeOrders.levelAllows(colony, TieDyeRules.Kind.HEMP) && !TieDyeOrders.levelAllows(colony, TieDyeRules.Kind.RUG),
+                    "a level-1 Shack dyes hemp, not rugs");
             var view = building.getModule(TieDyeRegistry.ORDERS).snapshot();
             h.assertTrue(view.patterns().get(0) && !view.patterns().get(3), "Crumple open, Spiral not: " + view.patterns());
             h.assertTrue(view.colourways().stream().anyMatch(c -> c.id().equals("ashtray") && c.orderable())
@@ -91,26 +93,31 @@ public final class TieDyeShackGameTests {
             CollegeResearch.finish(colony, "fourtwenty:tex_crumple");
             CollegeResearch.finish(colony, "fourtwenty:chem_neutrals");
             h.assertTrue(TieDyeOrders.add(colony, null, 0, "ashtray", TieDyeRules.Kind.HEMP, "", 6) == null, "ordered 6");
-            h.assertTrue(TieDyeOrders.startBatch(colony, 1), "a batch starts");
+            int batchId = TieDyeOrders.startBatch(colony, 1, 101);
+            h.assertTrue(batchId >= 0, "a batch starts");
             var q = TieDyeOrders.record(colony);
-            h.assertTrue(q.batchItems() == 4, "a level-1 batch is 4, got " + q.batchItems());
-            h.assertTrue(q.missing().equals(java.util.List.of(new TieDyeRules.Supply("fourtwenty:natural_hemp", 4),
-                    new TieDyeRules.Supply("fourtwenty:weed_bud", 3), new TieDyeRules.Supply("minecraft:glass_bottle", 1))), "its supplies: " + q.missing());
+            var batch = q.batch(batchId);
+            h.assertTrue(batch.items() == 4, "a level-1 batch is 4, got " + batch.items());
+            h.assertTrue(batch.missing().equals(java.util.List.of(new TieDyeRules.Supply("fourtwenty:natural_hemp", 4),
+                    new TieDyeRules.Supply("fourtwenty:weed_bud", 3), new TieDyeRules.Supply("minecraft:glass_bottle", 1))), "its supplies: " + batch.missing());
+            int second = TieDyeOrders.startBatch(colony, 1, 102);
+            h.assertTrue(second >= 0 && q.batch(second).items() == 2, "a second Tie Dyer takes the other 2");
             // save and reload mid-batch
             var provider = h.getLevel().registryAccess();
             var saved = TieDyeSavedData.get(h.getLevel()).save(new net.minecraft.nbt.CompoundTag(), provider);
             var back = TieDyeSavedData.read(saved, provider).orders(colony.getID());
-            h.assertTrue(back.batchStarted() && back.batchItems() == 4 && back.head().count() == 6, "the order and its batch survive a save");
-            for (int line = 0; line < q.batch().size(); line++) q.deliver(line, q.batch().get(line).count());
-            int made = TieDyeOrders.finishBatch(colony, building);
+            h.assertTrue(back.batches().size() == 2 && back.batch(batchId).owner() == 101 && back.head().count() == 6, "orders and batches survive a save");
+            q.dropBatch(second);
+            for (int line = 0; line < batch.supplies().size(); line++) q.deliver(batchId, line, batch.supplies().get(line).count());
+            int made = TieDyeOrders.finishBatch(colony, building, batchId);
             h.assertTrue(made == 4 && q.head().made() == 4, "4 made, 2 to go");
             int found = 0;
             var handler = warehouse.getItemHandlerCap();
             for (int slot = 0; slot < handler.getSlots(); slot++) {
                 var stack = handler.getStackInSlot(slot);
-                if (stack.is(ModTieDye.HEMP_ITEM.get()) && new TieDye(0, "ashtray").equals(stack.get(ModDataComponents.TIE_DYE.get()))) found += stack.getCount();
+                if (stack.is(ModTieDye.HEMP_ITEM.get()) && new TieDye(0, "ashtray", 2).equals(stack.get(ModDataComponents.TIE_DYE.get()))) found += stack.getCount();
             }
-            h.assertTrue(found == 4, "4 Crumple hemp in Ashtray in the warehouse, got " + found);
+            h.assertTrue(found == 4, "4 Crumple hemp in Ashtray, spreading up to 2x2 (a level-1 Shack), in the warehouse, got " + found);
             h.succeed();
         } finally {
             IColonyManager.getInstance().deleteColonyByWorld(colony.getID(), false, h.getLevel());

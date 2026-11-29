@@ -2751,5 +2751,8 @@
   "tiedye.fourtwenty.refused.colourway": "The Weed College hasn't researched every colour in that colourway yet.",
   "tiedye.fourtwenty.refused.kind": "The Shack can't make that.",
   "tiedye.fourtwenty.refused.no_order": "That order isn't in the queue.",
-  "tiedye.fourtwenty.refused.started": "That order's batch is already under way."
+  "tiedye.fourtwenty.refused.started": "That order's batch is already under way.",
+  "tiedye.fourtwenty.orders.kind_locked": "%s (level %s)",
+  "tiedye.fourtwenty.refused.level": "The Tie Dye Shack needs upgrading to dye that.",
+  "tiedye.fourtwenty.square": "Spreads across squares up to %1$sx%1$s"
 }

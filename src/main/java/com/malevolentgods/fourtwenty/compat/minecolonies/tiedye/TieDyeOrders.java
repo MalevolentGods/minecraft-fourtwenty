@@ -67,24 +67,36 @@ public final class TieDyeOrders {
         };
     }
 
+    /** The highest level among the colony's Tie Dye Shacks (0 if it has none built). */
+    public static int shackLevel(IColony colony) {
+        int best = 0;
+        for (var b : colony.getServerBuildingManager().getBuildings().values()) {
+            if (b instanceof ShackBuilding shack) best = Math.max(best, shack.getBuildingLevel());
+        }
+        return best;
+    }
+
+    /** Whether the colony's Shack is high enough to dye a kind (hemp 1, rugs 2, couches 3, beds 4, shirts 5). */
+    public static boolean levelAllows(IColony colony, TieDyeRules.Kind kind) { return shackLevel(colony) >= TieDyeRules.minLevel(kind); }
+
     /** Why an order was refused, or null when it was added. */
     public static String add(IColony colony, UUID by, int pattern, String colourway, TieDyeRules.Kind kind, String wood, int count) {
         if (!patternUnlocked(colony, pattern)) return "tiedye.fourtwenty.refused.pattern";
         if (!colourwayOrderable(colony, colourway)) return "tiedye.fourtwenty.refused.colourway";
         if (kind == null || !available(kind) || count < 1 || count > MAX_COUNT) return "tiedye.fourtwenty.refused.kind";
+        if (!levelAllows(colony, kind)) return "tiedye.fourtwenty.refused.level";
         record(colony).add(pattern, colourway, kind, wood, count, by);
         changed(colony);
         return null;
     }
 
-    /** Why a cancel was refused, or null when it went. Requests for a batch that hadn't started are dropped. */
+    /** Why a cancel was refused, or null when it went. Requests the Tie Dyers made for its batches are dropped. */
     public static String cancel(IColony colony, int id) {
         OrderQueue q = record(colony);
-        boolean head = q.head() != null && q.head().id() == id;
-        boolean started = head && q.batchStarted();
-        if (q.orders().stream().noneMatch(o -> o.id() == id)) return "tiedye.fourtwenty.refused.no_order";
+        if (q.order(id) == null) return "tiedye.fourtwenty.refused.no_order";
+        boolean batched = q.batches().stream().anyMatch(b -> b.order() == id);
         if (!q.cancel(id)) return "tiedye.fourtwenty.refused.started";
-        if (started) {
+        if (batched) {
             for (var b : colony.getServerBuildingManager().getBuildings().values()) {
                 if (b instanceof ShackBuilding shack) for (var c : shack.getAllAssignedCitizen()) shack.cancelAllRequestsOfCitizenOrBuilding(c);
             }
@@ -93,32 +105,65 @@ public final class TieDyeOrders {
         return null;
     }
 
-    /** Fixes the head order's next batch, sized by the Shack's level. Returns false if there's nothing to start. */
-    public static boolean startBatch(IColony colony, int level) {
+    /**
+     * Starts a Tie Dyer's next batch: the next items of the first order nobody else is dyeing, sized by the Shack's level. Returns the
+     * batch's id, or -1 if there's nothing free.
+     */
+    public static int startBatch(IColony colony, int level) { return startBatch(colony, level, -1); }
+
+    /** As {@link #startBatch(IColony, int)}, for a Tie Dyer. */
+    public static int startBatch(IColony colony, int level, int owner) {
         OrderQueue q = record(colony);
-        OrderQueue.Order head = q.head();
-        if (head == null || q.batchStarted()) return false;
-        int items = Math.min(head.left(), TieDyeRules.batch(level, TieDyeConfig.batchScale()));
-        if (items <= 0) return false;
-        int plainCount = head.kind() == TieDyeRules.Kind.SHIRT ? items * TieDyeConfig.woolPerShirt() : items;
-        List<TieDyeRules.Supply> supplies = TieDyeRules.batchSupplies(Colourways.get(head.colourway()), plain(head.kind(), head.wood()), plainCount,
+        OrderQueue.Order next = q.nextFree();
+        if (next == null) return -1;
+        int items = Math.min(q.unbatched(next.id()), TieDyeRules.batch(level, TieDyeConfig.batchScale()));
+        if (items <= 0) return -1;
+        int plainCount = next.kind() == TieDyeRules.Kind.SHIRT ? items * TieDyeConfig.woolPerShirt() : items;
+        List<TieDyeRules.Supply> supplies = TieDyeRules.batchSupplies(Colourways.get(next.colourway()), plain(next.kind(), next.wood()), plainCount,
                 TieDyeConfig.itemsPerBud());
-        q.startBatch(items, supplies);
+        var batch = q.startBatch(next.id(), items, supplies, owner);
         changed(colony);
-        return true;
+        return batch == null ? -1 : batch.id();
     }
 
-    /** The batch is dyed: its items go to the warehouse; the order moves on. Returns how many were made. */
-    public static int finishBatch(IColony colony, ShackBuilding shack) {
+    /**
+     * The batch a Tie Dyer should work: its own; else one whose owner no longer works at a Shack (a restart, a Dyer fired); else a new
+     * one. Returns its id, or -1 if there's nothing to dye.
+     */
+    public static int batchFor(IColony colony, int level, int citizen) {
         OrderQueue q = record(colony);
-        OrderQueue.Order head = q.head();
-        if (head == null || !q.batchStarted()) return 0;
-        int items = q.batchItems();
-        Item out = output(head.kind(), head.wood());
-        q.finishBatch();
+        var own = q.ownedBy(citizen);
+        if (own != null) return own.id();
+        java.util.Set<Integer> working = new java.util.HashSet<>();
+        for (var b : colony.getServerBuildingManager().getBuildings().values()) {
+            if (b instanceof ShackBuilding shack) for (var c : shack.getAllAssignedCitizen()) working.add(c.getId());
+        }
+        for (var b : q.batches()) {
+            if (!working.contains(b.owner())) {
+                q.claim(b.id(), citizen);
+                changed(colony);
+                return b.id();
+            }
+        }
+        return startBatch(colony, level, citizen);
+    }
+
+    /**
+     * A batch is dyed: its items go to the warehouse, spreading across squares as big as the Shack's level allows; its order moves on.
+     * Returns how many were made.
+     */
+    public static int finishBatch(IColony colony, ShackBuilding shack, int batchId) {
+        OrderQueue q = record(colony);
+        var batch = q.batch(batchId);
+        if (batch == null) return 0;
+        OrderQueue.Order order = q.order(batch.order());
+        if (order == null) return 0;
+        Item out = output(order.kind(), order.wood());
+        q.finishBatch(batchId);
         changed(colony);
-        if (out != null) deliver(colony, shack, ModTieDye.stack(out, new TieDye(head.pattern(), head.colourway()), items));
-        return items;
+        int square = TieDyeRules.maxSquare(shack.getBuildingLevel());
+        if (out != null) deliver(colony, shack, ModTieDye.stack(out, new TieDye(order.pattern(), order.colourway(), square), batch.items()));
+        return batch.items();
     }
 
     /** Into the warehouse closest to the Shack; what doesn't fit into the Shack for pickup; only if that's full, dropped at its door. */

@@ -22,9 +22,12 @@ public final class SquareFit {
      * The fit of the block at (0, 0) of a plane, where {@code same.test(du, dv)} says whether the block at that offset has the same look
      * (it's asked of (0, 0) too, and of offsets up to {@link #MAX} away).
      */
-    public static Fit fit(BiPredicate<Integer, Integer> same) {
+    public static Fit fit(BiPredicate<Integer, Integer> same) { return fit(same, MAX); }
+
+    /** As {@link #fit(BiPredicate)}, for blocks dyed to spread across squares no bigger than {@code max}. */
+    public static Fit fit(BiPredicate<Integer, Integer> same, int max) {
         if (!same.test(0, 0)) return Fit.ONE;
-        for (int n = MAX; n >= 2; n--) {
+        for (int n = Math.min(MAX, max); n >= 2; n--) {
             for (int i = 0; i < n; i++) {
                 for (int j = 0; j < n; j++) {
                     if (square(same, -i, -j, n)) return new Fit(n, i, j);

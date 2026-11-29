@@ -23,6 +23,7 @@ public class TieDyeItem extends BlockItem {
         if (look == null) return;
         tooltip.add(Component.translatable("tiedye.fourtwenty.pattern." + look.pattern()).withStyle(ChatFormatting.GRAY));
         tooltip.add(colourwayName(look.colourway()).copy().withStyle(ChatFormatting.GRAY));
+        if (look.square() > 1) tooltip.add(Component.translatable("tiedye.fourtwenty.square", look.square()).withStyle(ChatFormatting.DARK_GRAY));
     }
 
     /** A colourway's name: it names a palette, never a colour, so everyone sees it (research R6, revised 2026-11-28). */

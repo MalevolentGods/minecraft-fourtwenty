@@ -21,8 +21,8 @@ public final class ShackModule extends AbstractBuildingModule {
     public record OrderView(int id, int pattern, String colourway, TieDyeRules.Kind kind, String wood, int count, int made) {}
 
     public record View(int level, String workers, ShackBuilding.Activity activity, String reason, List<TieDyeRules.Supply> missing, long made,
-                       List<Boolean> patterns, List<ColourwayView> colourways, List<OrderView> queue, boolean headUnderWay, List<TieDyeRules.Kind> kinds) {
-        public static final View EMPTY = new View(0, "", ShackBuilding.Activity.IDLE, "", List.of(), 0, List.of(), List.of(), List.of(), false, List.of());
+                       List<Boolean> patterns, List<ColourwayView> colourways, List<OrderView> queue, List<Integer> underWay, List<TieDyeRules.Kind> kinds) {
+        public static final View EMPTY = new View(0, "", ShackBuilding.Activity.IDLE, "", List.of(), 0, List.of(), List.of(), List.of(), List.of(), List.of());
 
         public void write(RegistryFriendlyByteBuf b) {
             b.writeVarInt(level); b.writeUtf(workers); b.writeEnum(activity); b.writeUtf(reason);
@@ -34,7 +34,7 @@ public final class ShackModule extends AbstractBuildingModule {
                 x.writeVarInt(o.id()); x.writeVarInt(o.pattern()); x.writeUtf(o.colourway(), 64); x.writeEnum(o.kind()); x.writeUtf(o.wood(), 64);
                 x.writeVarInt(o.count()); x.writeVarInt(o.made());
             });
-            b.writeBoolean(headUnderWay);
+            b.writeCollection(underWay, (x, id) -> x.writeVarInt(id));
             b.writeCollection(kinds, (x, k) -> x.writeEnum(k));
         }
 
@@ -49,7 +49,7 @@ public final class ShackModule extends AbstractBuildingModule {
             List<ColourwayView> colourways = b.readList(x -> new ColourwayView(x.readUtf(64), x.readList(y -> y.readUtf(64)), x.readBoolean()));
             List<OrderView> queue = b.readList(x -> new OrderView(x.readVarInt(), x.readVarInt(), x.readUtf(64), x.readEnum(TieDyeRules.Kind.class),
                     x.readUtf(64), x.readVarInt(), x.readVarInt()));
-            boolean underWay = b.readBoolean();
+            List<Integer> underWay = b.readList(x -> x.readVarInt());
             List<TieDyeRules.Kind> kinds = b.readList(x -> x.readEnum(TieDyeRules.Kind.class));
             return new View(level, workers, activity, reason, missing, made, patterns, colourways, queue, underWay, kinds);
         }
@@ -84,6 +84,6 @@ public final class ShackModule extends AbstractBuildingModule {
         var activity = assigned.isEmpty() ? ShackBuilding.Activity.PAUSED : shack.activity();
         String reason = assigned.isEmpty() ? "tiedye.fourtwenty.status.no_worker" : shack.reason();
         return new View(shack.getBuildingLevel(), names, activity, reason, List.copyOf(q.missing()), shack.made(), patterns, colourways, queue,
-                q.batchUnderWay(), kinds);
+                q.orders().stream().filter(o -> q.underWay(o.id())).map(OrderQueue.Order::id).toList(), kinds);
     }
 }

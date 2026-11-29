@@ -19,6 +19,8 @@ import javax.annotation.Nonnull;
  */
 public class TieDyeBlockEntity extends BlockEntity {
     private String colourway = "ashtray";
+    /** The biggest square it spreads across (from the Shack level it was dyed at). */
+    private int square = com.malevolentgods.fourtwenty.domain.tiedye.SquareFit.MAX;
     /** Its square in each plane (research R11): n, i, j for planes 0, 1, 2 (see {@link TieDyeFits}). */
     private int[] fits = {1, 0, 0, 1, 0, 0, 1, 0, 0};
     /** The fits for the custom model, client side. */
@@ -27,6 +29,8 @@ public class TieDyeBlockEntity extends BlockEntity {
     public TieDyeBlockEntity(BlockPos pos, BlockState state) { super(ModTieDye.ENTITY.get(), pos, state); }
 
     public String colourway() { return colourway; }
+
+    public int square() { return square; }
 
     public void setColourway(String id) {
         if (id == null || id.equals(colourway)) return;
@@ -50,22 +54,29 @@ public class TieDyeBlockEntity extends BlockEntity {
         return net.neoforged.neoforge.client.model.data.ModelData.of(FITS, fits.clone());
     }
 
-    public TieDye look() { return new TieDye(getBlockState().getValue(TieDyeBlocks.PATTERN), colourway); }
+    public TieDye look() { return new TieDye(getBlockState().getValue(TieDyeBlocks.PATTERN), colourway, square); }
 
     @Override protected void applyImplicitComponents(@Nonnull DataComponentInput input) {
         TieDye look = input.get(com.malevolentgods.fourtwenty.registry.ModDataComponents.TIE_DYE.get());
-        if (look != null) colourway = look.colourway();
+        if (look != null) {
+            colourway = look.colourway();
+            square = look.square();
+        }
     }
 
     @Override protected void collectImplicitComponents(@Nonnull DataComponentMap.Builder builder) {
         builder.set(com.malevolentgods.fourtwenty.registry.ModDataComponents.TIE_DYE.get(), look());
     }
 
-    @Override public void removeComponentsFromTag(@Nonnull CompoundTag tag) { tag.remove("colourway"); }
+    @Override public void removeComponentsFromTag(@Nonnull CompoundTag tag) {
+        tag.remove("colourway");
+        tag.remove("square");
+    }
 
     @Override protected void saveAdditional(@Nonnull CompoundTag tag, @Nonnull HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putString("colourway", colourway);
+        tag.putInt("square", square);
         tag.putIntArray("fits", fits);
     }
 
@@ -74,6 +85,7 @@ public class TieDyeBlockEntity extends BlockEntity {
         String before = colourway;
         int[] beforeFits = fits;
         if (tag.contains("colourway")) colourway = tag.getString("colourway");
+        if (tag.contains("square")) square = tag.getInt("square");
         if (tag.contains("fits")) {
             int[] f = tag.getIntArray("fits");
             if (f.length == fits.length) fits = f;

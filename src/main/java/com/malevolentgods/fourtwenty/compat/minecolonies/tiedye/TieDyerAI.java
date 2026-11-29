@@ -35,6 +35,8 @@ public final class TieDyerAI extends AbstractEntityAIInteract<TieDyerJob, ShackB
     private static final int DECIDE_DELAY = 20, WAIT_DELAY = 100, AFTER_TASK_DELAY = 5, DUMP_AFTER = 32;
     private static final double XP = 0.5;
     private BlockPos target;
+    /** The batch this Tie Dyer is on, or -1. */
+    private int batch = -1;
     private int nextVat, nextRack;
 
     @SuppressWarnings({"rawtypes", "unchecked"})   // as MineColonies registers its own targets
@@ -57,25 +59,26 @@ public final class TieDyerAI extends AbstractEntityAIInteract<TieDyerJob, ShackB
         worker.getCitizenData().setVisibleStatus(VisibleCitizenStatus.WORKING);
         var colony = building.getColony();
         OrderQueue q = TieDyeOrders.record(colony);
-        OrderQueue.Order head = q.head();
-        if (head == null) {
-            building.report(ShackBuilding.Activity.IDLE, null);
-            setDelay(WAIT_DELAY);
-            return START_WORKING;
-        }
-        // a data-pack change can take a pattern or colourway away; the order waits rather than dyeing what the colony doesn't know
-        if (!TieDyeOrders.patternUnlocked(colony, head.pattern()) || !TieDyeOrders.colourwayOrderable(colony, head.colourway())) {
-            building.report(ShackBuilding.Activity.PAUSED, "tiedye.fourtwenty.status.lost");
-            setDelay(WAIT_DELAY);
-            return START_WORKING;
-        }
         if (building.vats().isEmpty() || building.racks().isEmpty()) {
             building.report(ShackBuilding.Activity.PAUSED, building.vats().isEmpty() ? "tiedye.fourtwenty.status.needs_vat" : "tiedye.fourtwenty.status.needs_rack");
             setDelay(WAIT_DELAY);
             return START_WORKING;
         }
-        TieDyeOrders.startBatch(colony, building.getBuildingLevel());
-        List<TieDyeRules.Supply> missing = q.missing();
+        batch = TieDyeOrders.batchFor(colony, building.getBuildingLevel(), worker.getCitizenData().getId());
+        OrderQueue.Batch mine = batch < 0 ? null : q.batch(batch);
+        OrderQueue.Order order = mine == null ? null : q.order(mine.order());
+        if (order == null) {
+            building.report(ShackBuilding.Activity.IDLE, null);
+            setDelay(WAIT_DELAY);
+            return START_WORKING;
+        }
+        // a data-pack change can take a pattern or colourway away; the order waits rather than dyeing what the colony doesn't know
+        if (!TieDyeOrders.patternUnlocked(colony, order.pattern()) || !TieDyeOrders.colourwayOrderable(colony, order.colourway())) {
+            building.report(ShackBuilding.Activity.PAUSED, "tiedye.fourtwenty.status.lost");
+            setDelay(WAIT_DELAY);
+            return START_WORKING;
+        }
+        List<TieDyeRules.Supply> missing = mine.missing();
         if (!missing.isEmpty()) {
             if (hutHolds(missing)) return State.FETCH;
             for (TieDyeRules.Supply s : missing) request(s);
@@ -109,12 +112,12 @@ public final class TieDyerAI extends AbstractEntityAIInteract<TieDyerJob, ShackB
         if (!walkToBuilding()) return getState();
         var colony = building.getColony();
         OrderQueue q = TieDyeOrders.record(colony);
-        List<TieDyeRules.Supply> batch = q.batch();
+        OrderQueue.Batch mine = batch < 0 ? null : q.batch(batch);
         IItemHandler hut = building.getItemHandlerCap();
-        if (batch == null || hut == null) return START_WORKING;
-        List<Integer> delivered = q.delivered();
-        for (int line = 0; line < batch.size(); line++) {
-            TieDyeRules.Supply s = batch.get(line);
+        if (mine == null || hut == null) return START_WORKING;
+        List<Integer> delivered = mine.delivered();
+        for (int line = 0; line < mine.supplies().size(); line++) {
+            TieDyeRules.Supply s = mine.supplies().get(line);
             int left = s.count() - delivered.get(line);
             for (int slot = 0; slot < hut.getSlots() && left > 0; slot++) {
                 ItemStack stack = hut.getStackInSlot(slot);
@@ -122,7 +125,7 @@ public final class TieDyerAI extends AbstractEntityAIInteract<TieDyerJob, ShackB
                 ItemStack taken = hut.extractItem(slot, Math.min(left, stack.getCount()), false);
                 if (taken.isEmpty()) continue;
                 worker.setItemInHand(InteractionHand.MAIN_HAND, taken.copyWithCount(1));
-                q.deliver(line, taken.getCount());
+                q.deliver(batch, line, taken.getCount());
                 left -= taken.getCount();
             }
         }
@@ -152,9 +155,11 @@ public final class TieDyerAI extends AbstractEntityAIInteract<TieDyerJob, ShackB
         worker.swing(InteractionHand.MAIN_HAND);
         var colony = building.getColony();
         OrderQueue q = TieDyeOrders.record(colony);
-        if (q.batchStarted() && q.missing().isEmpty()) {
+        OrderQueue.Batch mine = batch < 0 ? null : q.batch(batch);
+        if (mine != null && mine.missing().isEmpty()) {
             setDelay(TieDyeConfig.rackTicks());
-            int n = TieDyeOrders.finishBatch(colony, building);
+            int n = TieDyeOrders.finishBatch(colony, building, batch);
+            batch = -1;
             building.madeSome(n);
             worker.getCitizenExperienceHandler().addExperience(XP);
             incrementActionsDoneAndDecSaturation();

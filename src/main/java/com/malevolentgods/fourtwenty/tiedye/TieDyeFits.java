@@ -29,7 +29,7 @@ public final class TieDyeFits {
             for (int plane = 0; plane < PLANES; plane++) {
                 final int pl = plane;
                 BlockPos at = p.immutable();
-                SquareFit.Fit f = SquareFit.fit((du, dv) -> look.equals(look(level, offset(at, pl, du, dv), looks)));
+                SquareFit.Fit f = SquareFit.fit((du, dv) -> look.equals(look(level, offset(at, pl, du, dv), looks)), be.square());
                 fits[plane * 3] = f.n();
                 fits[plane * 3 + 1] = f.i();
                 fits[plane * 3 + 2] = f.j();
@@ -47,14 +47,15 @@ public final class TieDyeFits {
         };
     }
 
-    /** A placed tie-dyed block's look as one string (block, pattern, colourway), or null if there's none there. Memoised per refresh. */
+    /** A placed tie-dyed block's look as one string (block, pattern, colourway, square size), or null if there's none there. Memoised per refresh. */
     private static String look(Level level, BlockPos pos, Map<Long, String> memo) {
         long key = pos.asLong();
         if (memo.containsKey(key)) return memo.get(key);
         String out = null;
         if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof TieDyeBlockEntity be) {
             var state = level.getBlockState(pos);
-            out = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()) + "|" + state.getValue(TieDyeBlocks.PATTERN) + "|" + be.colourway();
+            out = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()) + "|" + state.getValue(TieDyeBlocks.PATTERN) + "|" + be.colourway()
+                    + "|" + be.square();
         }
         memo.put(key, out);
         return out;

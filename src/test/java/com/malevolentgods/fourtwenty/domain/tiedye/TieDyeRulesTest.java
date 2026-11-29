@@ -43,30 +43,41 @@ class TieDyeRulesTest {
     }
 
     @Test
-    void ordersRunHeadFirstAndTheHeadStaysOnceSuppliesAreIn() {
+    void twoDyersWorkSideBySideAndAnOrderWithSuppliesInStays() {
         var q = new OrderQueue();
         var by = UUID.randomUUID();
         var a = q.add(0, "ashtray", TieDyeRules.Kind.HEMP, null, 12, by);
         var b = q.add(3, "campfire", TieDyeRules.Kind.RUG, null, 4, by);
-        q.startBatch(8, TieDyeRules.batchSupplies(ASHTRAY, "fourtwenty:natural_hemp", 8, 8));
-        assertTrue(q.cancel(a.id()), "nothing delivered yet: it can go");
-        assertEquals(b.id(), q.head().id());
-        assertFalse(q.batchStarted());
-        var c = q.add(0, "ashtray", TieDyeRules.Kind.HEMP, null, 12, by);
-        assertTrue(q.cancel(b.id()));
-        q.startBatch(8, TieDyeRules.batchSupplies(ASHTRAY, "fourtwenty:natural_hemp", 8, 8));
-        q.deliver(0, 2);
-        assertFalse(q.cancel(c.id()), "supplies in: the head stays");
-        assertEquals(6, q.missing().getFirst().count());
-        q.deliver(0, 6); q.deliver(1, 3); q.deliver(2, 1);
-        assertTrue(q.missing().isEmpty());
-        var after = q.finishBatch();
-        assertEquals(8, after.made());
-        assertEquals(c.id(), q.head().id(), "12 ordered, 8 made: still the head");
-        q.startBatch(4, List.of());
-        q.finishBatch();
+        var hemp = TieDyeRules.batchSupplies(ASHTRAY, "fourtwenty:natural_hemp", 8, 8);
+        var first = q.startBatch(q.nextFree().id(), 8, hemp);
+        assertEquals(a.id(), first.order());
+        var second = q.startBatch(q.nextFree().id(), 8, hemp);
+        assertEquals(a.id(), second.order(), "the second Dyer takes the rest of the same order");
+        assertEquals(4, second.items(), "12 ordered, 8 in the first batch");
+        var third = q.startBatch(q.nextFree().id(), 8, hemp);
+        assertEquals(b.id(), third.order(), "then the next order");
+        assertNull(q.nextFree(), "everything is covered");
+        assertTrue(q.cancel(b.id()), "nothing delivered to its batch yet: it can go, batch and all");
+        assertNull(q.batch(third.id()));
+        q.deliver(first.id(), 0, 2);
+        assertFalse(q.cancel(a.id()), "supplies in one of its batches: it stays");
+        assertEquals(6, first.supplies().get(0).count() - q.batch(first.id()).delivered().get(0));
+        assertEquals(8, q.finishBatch(first.id()).made());
+        assertEquals(a.id(), q.head().id(), "12 ordered, 8 made");
+        q.finishBatch(second.id());
         assertNull(q.head(), "done and gone");
         assertEquals(12, q.totalMade());
+    }
+
+    @Test
+    void theShackGrowsKindsAndSquaresByLevel() {
+        assertEquals(1, TieDyeRules.minLevel(TieDyeRules.Kind.HEMP));
+        assertEquals(5, TieDyeRules.minLevel(TieDyeRules.Kind.SHIRT));
+        assertArrayEquals(new int[] {2, 3, 4, 5, 5}, java.util.stream.IntStream.rangeClosed(1, 5).map(TieDyeRules::maxSquare).toArray());
+        var five = square(0, 0, 5);
+        assertEquals(SquareFit.Fit.ONE, SquareFit.fit((du, dv) -> five.contains((2 + du) + "," + (2 + dv)), 3), "a 3x3-dyed block won't spread 5x5");
+        var three = square(0, 0, 3);
+        assertEquals(new SquareFit.Fit(3, 1, 1), SquareFit.fit((du, dv) -> three.contains((1 + du) + "," + (1 + dv)), 3));
     }
 
     private static SquareFit.Fit fitAt(java.util.Set<String> cells, int u, int v) {

@@ -108,10 +108,13 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
             swatch(colourways, COLOURWAY + c.id(), (i % 8) * 20 + 2, (i / 8) * 20, new TieDye(pattern, c.id()), c.id().equals(colourway), !c.orderable(), tip);
         }
 
-        findPaneOfTypeByID("kind", Button.class).setText(Component.translatable("tiedye.fourtwenty.kind." + kind.name().toLowerCase(Locale.ROOT)));
+        boolean kindOpen = v.level() >= TieDyeRules.minLevel(kind);
+        MutableComponent kindName = Component.translatable("tiedye.fourtwenty.kind." + kind.name().toLowerCase(Locale.ROOT));
+        findPaneOfTypeByID("kind", Button.class).setText(kindOpen ? kindName
+                : Component.translatable("tiedye.fourtwenty.orders.kind_locked", kindName, TieDyeRules.minLevel(kind)));
         set("count", Component.literal(String.valueOf(COUNTS[countIndex])));
         Button order = findPaneOfTypeByID("order", Button.class);
-        boolean canOrder = patternOpen && chosen != null && chosen.orderable() && v.kinds().contains(kind);
+        boolean canOrder = patternOpen && chosen != null && chosen.orderable() && v.kinds().contains(kind) && kindOpen;
         order.setText(Component.translatable(canOrder ? "tiedye.fourtwenty.orders.order" : "tiedye.fourtwenty.orders.cannot"));
         order.setEnabled(canOrder);
 
@@ -123,7 +126,7 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
             Component name = cw == null ? Component.literal("?") : colourwayName(cw);
             row.findPaneOfTypeByID("line", Text.class).setText(Component.translatable("tiedye.fourtwenty.orders.line", patternName(o.pattern()),
                     Component.translatable("tiedye.fourtwenty.kind." + o.kind().name().toLowerCase(Locale.ROOT)), name, o.made(), o.count()));
-            row.findPaneByID("cancel").setVisible(index > 0 || !v.headUnderWay());
+            row.findPaneByID("cancel").setVisible(!v.underWay().contains(o.id()));
         });
         queue.refreshElementPanes();
     }

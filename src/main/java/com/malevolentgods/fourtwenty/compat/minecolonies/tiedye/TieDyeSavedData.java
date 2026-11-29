@@ -62,19 +62,23 @@ public final class TieDyeSavedData extends SavedData {
                 os.add(t);
             }
             c.put("orders", os);
-            if (q.batch() != null) {
-                ListTag b = new ListTag();
-                List<Integer> delivered = q.delivered();
-                for (int i = 0; i < q.batch().size(); i++) {
+            ListTag bs = new ListTag();
+            for (OrderQueue.Batch b : q.batches()) {
+                CompoundTag bt = new CompoundTag();
+                bt.putInt("id", b.id()); bt.putInt("order", b.order()); bt.putInt("items", b.items()); bt.putInt("owner", b.owner());
+                ListTag lines = new ListTag();
+                for (int i = 0; i < b.supplies().size(); i++) {
                     CompoundTag line = new CompoundTag();
-                    line.putString("item", q.batch().get(i).item());
-                    line.putInt("count", q.batch().get(i).count());
-                    line.putInt("delivered", delivered.get(i));
-                    b.add(line);
+                    line.putString("item", b.supplies().get(i).item());
+                    line.putInt("count", b.supplies().get(i).count());
+                    line.putInt("delivered", b.delivered().get(i));
+                    lines.add(line);
                 }
-                c.put("batch", b);
-                c.putInt("batchItems", q.batchItems());
+                bt.put("lines", lines);
+                bs.add(bt);
             }
+            c.put("batches", bs);
+            c.putInt("nextBatch", q.nextBatch());
             list.add(c);
         });
         tag.put("colonies", list);
@@ -88,7 +92,7 @@ public final class TieDyeSavedData extends SavedData {
             worn.add(t);
         }));
         tag.put("shirts", worn);
-        tag.putInt("version", 1);
+        tag.putInt("version", 2);
         return tag;
     }
 
@@ -106,18 +110,20 @@ public final class TieDyeSavedData extends SavedData {
                 os.add(new OrderQueue.Order(o.getInt("id"), o.getInt("pattern"), o.getString("colourway"), kind, o.getString("wood"),
                         o.getInt("count"), o.getInt("made"), o.hasUUID("by") ? o.getUUID("by") : (UUID) null));
             }
-            List<TieDyeRules.Supply> batch = null;
-            List<Integer> delivered = new ArrayList<>();
-            if (c.contains("batch", Tag.TAG_LIST)) {
-                batch = new ArrayList<>();
-                for (Tag lt : c.getList("batch", Tag.TAG_COMPOUND)) {
+            List<OrderQueue.Batch> batches = new ArrayList<>();
+            for (Tag bt0 : c.getList("batches", Tag.TAG_COMPOUND)) {
+                CompoundTag bt = (CompoundTag) bt0;
+                List<TieDyeRules.Supply> supplies = new ArrayList<>();
+                List<Integer> delivered = new ArrayList<>();
+                for (Tag lt : bt.getList("lines", Tag.TAG_COMPOUND)) {
                     CompoundTag line = (CompoundTag) lt;
-                    batch.add(new TieDyeRules.Supply(line.getString("item"), Math.max(1, line.getInt("count"))));
+                    supplies.add(new TieDyeRules.Supply(line.getString("item"), Math.max(1, line.getInt("count"))));
                     delivered.add(line.getInt("delivered"));
                 }
+                batches.add(new OrderQueue.Batch(bt.getInt("id"), bt.getInt("order"), bt.getInt("items"), supplies, delivered, bt.getInt("owner")));
             }
             OrderQueue q = new OrderQueue();
-            q.restore(os, c.getInt("next"), batch, c.getInt("batchItems"), delivered, c.getLong("made"));
+            q.restore(os, c.getInt("next"), batches, c.getInt("nextBatch"), c.getLong("made"));
             data.orders.put(c.getInt("colony"), q);
         }
         for (Tag t : tag.getList("shirts", Tag.TAG_COMPOUND)) {

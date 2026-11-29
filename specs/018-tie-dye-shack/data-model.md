@@ -87,4 +87,16 @@ The queue is worked head first. An order can be cancelled until its current batc
 | 4 | 2 | 16 | 3 / 4 |
 | 5 | 2 | 16 | 4 / 5 |
 
+**What each level opens (the user, 2026-11-28):**
+
+| Level | Kinds | Biggest square its dyeing spreads across |
+|---|---|---|
+| 1 | hemp | 2x2 |
+| 2 | + rugs | 3x3 |
+| 3 | + couches | 4x4 |
+| 4 | + beds | 5x5 |
+| 5 | + shirts | 5x5 |
+
+**Two Tie Dyers work side by side:** each owns one batch at a time, the next items of the first order nobody else is dyeing (`OrderQueue.Batch`, saved with its owner so a restart or a new hire picks it back up).
+
 Activity: `NO_WORKER`, `IDLE`, `WAITING` (with missing supplies), `WORKING`, `PAUSED` (with reason: no vat, no rack).

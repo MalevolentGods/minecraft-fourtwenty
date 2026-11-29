@@ -37,6 +37,20 @@ public final class TieDyeRules {
         public Set<String> distinct() { return new LinkedHashSet<>(colours); }
     }
 
+    /** The Shack level a kind needs (the user, 2026-11-28): hemp 1, rugs 2, couches 3, beds 4, shirts 5. */
+    public static int minLevel(Kind kind) {
+        return switch (kind) {
+            case HEMP -> 1;
+            case RUG -> 2;
+            case COUCH -> 3;
+            case BED -> 4;
+            case SHIRT -> 5;
+        };
+    }
+
+    /** The biggest square a Shack of {@code level} dyes for: 2x2 at level 1, one more each level, 5x5 from level 4. */
+    public static int maxSquare(int level) { return Math.max(1, Math.min(SquareFit.MAX, level + 1)); }
+
     public static boolean validPattern(int pattern) { return pattern >= 0 && pattern < PATTERNS.size(); }
 
     public static String studyFor(int pattern) { return "fourtwenty:tex_" + PATTERNS.get(pattern); }
