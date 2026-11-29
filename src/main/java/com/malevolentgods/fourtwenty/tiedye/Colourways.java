@@ -38,13 +38,41 @@ public final class Colourways {
 
     public static List<Colourway> list() { return List.copyOf(all().values()); }
 
-    /** The colourway, or the first one for an id no longer known (the item keeps its id; research: contracts/tie-dye-data.md). */
+    /**
+     * The colourway an id names: a preset by its name, or picked colours by their codes joined with commas ("mc_red,lav_pin_pin").
+     * An id that is neither (a data pack removed a preset) falls back to the first preset; the item keeps its id.
+     */
     public static Colourway get(String id) {
-        Colourway c = all().get(id);
-        return c != null ? c : all().values().iterator().next();
+        Colourway c = id == null ? null : all().get(id);
+        if (c != null) return c;
+        Colourway picked = picked(id);
+        return picked != null ? picked : all().values().iterator().next();
     }
 
-    public static boolean known(String id) { return all().containsKey(id); }
+    /** Whether an id names a preset or 1-4 real colours. */
+    public static boolean known(String id) { return id != null && (all().containsKey(id) || picked(id) != null); }
+
+    private static Colourway picked(String id) {
+        if (id == null || id.isEmpty()) return null;
+        java.util.List<String> codes = java.util.Arrays.asList(id.split(","));
+        if (codes.isEmpty() || codes.size() > com.malevolentgods.fourtwenty.domain.tiedye.TieDyeRules.SLOTS || !palette().containsAll(codes)) return null;
+        return Colourway.picked(codes);
+    }
+
+    private static volatile List<String> palette;
+
+    /** All 80 colours a tie-dye can use, in palette order: the 16 Minecraft colours, then the 64 hemp colours by family. */
+    public static List<String> palette() {
+        List<String> p = palette;
+        if (p == null) {
+            List<String> out = new ArrayList<>();
+            for (DyeColor d : DyeColor.values()) out.add("mc_" + d.getSerializedName());
+            for (Terpenes.Code c : Terpenes.finals()) out.add(c.id());
+            p = List.copyOf(out);
+            palette = p;
+        }
+        return p;
+    }
 
     /** A colour code's RGB: a hemp colour's final terpene colour, or a Minecraft colour's Infuser colour. */
     public static int rgb(String code) {

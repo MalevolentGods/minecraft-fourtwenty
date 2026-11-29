@@ -16,7 +16,10 @@ class TieDyeRulesTest {
         assertEquals("mc_black", ASHTRAY.colour(0));
         assertEquals("mc_white", ASHTRAY.colour(2));
         assertEquals("mc_black", ASHTRAY.colour(3), "a three-colour colourway repeats its first in slot 4");
-        assertThrows(IllegalArgumentException.class, () -> new TieDyeRules.Colourway("one", List.of("mc_red")));
+        assertThrows(IllegalArgumentException.class, () -> new TieDyeRules.Colourway("none", List.of()));
+        var picked = TieDyeRules.Colourway.picked(List.of("mc_red", "lav_pin_pin"));
+        assertEquals("mc_red,lav_pin_pin", picked.id());
+        assertEquals("mc_red", picked.colour(2), "two picked colours alternate across the four slots");
     }
 
     @Test

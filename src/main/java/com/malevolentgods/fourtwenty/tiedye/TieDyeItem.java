@@ -26,6 +26,24 @@ public class TieDyeItem extends BlockItem {
         if (look.square() > 1) tooltip.add(Component.translatable("tiedye.fourtwenty.square", look.square()).withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    /** A colourway's name: it names a palette, never a colour, so everyone sees it (research R6, revised 2026-11-28). */
-    public static Component colourwayName(String id) { return Component.translatable("tiedye.fourtwenty.colourway." + id); }
+    /**
+     * A colourway's name. A preset's name names a palette, never a colour, so everyone sees it; picked colours are listed by their
+     * terpenes' names, which hide themselves from a holder who hasn't caught them (research R6).
+     */
+    public static Component colourwayName(String id) {
+        if (Colourways.all().containsKey(id)) return Component.translatable("tiedye.fourtwenty.colourway." + id);
+        var out = Component.empty();
+        var codes = Colourways.get(id).colours();
+        for (int i = 0; i < codes.size(); i++) {
+            if (i > 0) out.append(", ");
+            out.append(colourName(codes.get(i)));
+        }
+        return out;
+    }
+
+    /** One colour's name as its terpene shows it: the real name to a holder who caught it, its "undiscovered" name otherwise. */
+    public static Component colourName(String code) {
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("fourtwenty", "terpene_" + code));
+        return item.getName(new ItemStack(item));
+    }
 }

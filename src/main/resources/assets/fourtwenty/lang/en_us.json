@@ -2725,9 +2725,9 @@
   "tiedye.fourtwenty.orders.pattern_locked": "%s: needs its Textiles study at the Weed College.",
   "tiedye.fourtwenty.orders.colourway_locked": "Needs colours the Weed College hasn't researched yet.",
   "tiedye.fourtwenty.orders.order": "Order",
-  "tiedye.fourtwenty.orders.cannot": "Can't order that yet",
+  "tiedye.fourtwenty.orders.cannot": "Can't yet",
   "tiedye.fourtwenty.orders.queue": "Orders",
-  "tiedye.fourtwenty.orders.queue_empty": "No orders. Pick a pattern, a colourway and how many.",
+  "tiedye.fourtwenty.orders.queue_empty": "No orders. Pick a pattern and up to four colours.",
   "tiedye.fourtwenty.orders.line": "%s %s, %s: %s/%s",
   "tiedye.fourtwenty.colourway_unknown": "An Undiscovered Colourway",
   "tiedye.fourtwenty.kind.hemp": "Hemp",
@@ -2754,5 +2754,10 @@
   "tiedye.fourtwenty.refused.started": "That order's batch is already under way.",
   "tiedye.fourtwenty.orders.kind_locked": "%s (level %s)",
   "tiedye.fourtwenty.refused.level": "The Tie Dye Shack needs upgrading to dye that.",
-  "tiedye.fourtwenty.square": "Spreads across squares up to %1$sx%1$s"
+  "tiedye.fourtwenty.square": "Spreads across squares up to %1$sx%1$s",
+  "tiedye.fourtwenty.orders.colours": "Colours: %s",
+  "tiedye.fourtwenty.orders.preset": "Preset",
+  "tiedye.fourtwenty.orders.slot": "Colour %s: %s",
+  "tiedye.fourtwenty.orders.slot_empty": "Colour %s: none (click a colour below, or leave it empty)",
+  "tiedye.fourtwenty.orders.colour_locked": "The Weed College hasn't researched this colour yet."
 }

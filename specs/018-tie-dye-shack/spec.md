@@ -26,6 +26,7 @@ Four facts shape it:
 - Q: How does a colonist end up wearing a tie-dyed shirt? → A: A player hands it to them (right-click with the shirt); giving another swaps it, and a player can take it back.
 - Q: Can a pattern spread across several blocks? → A: Yes, auto-fit squares: a square of 2×2 to 5×5 blocks of the same look, flat in one wall, floor or ceiling, with nothing matching touching it there, shows one big pattern across it; any other shape shows the 1×1 pattern. Patterns are drawn at 32 pixels per block (user, 2026-11-28).
 - Q: What does upgrading the Shack do? → A: Each level opens a kind (hemp 1, rugs 2, couches 3, beds 4, shirts 5) and a bigger square its dyeing spreads across (2x2 at 1, up to 5x5 at 4); two Tie Dyers (level 3 on) work two batches at once (user, 2026-11-28).
+- Q: The 16 colourways are too basic; can players choose? → A: Yes: an order picks up to four colours, slot by slot, from all 80 (those the colony has researched); the 16 colourways stay as presets that fill the slots (user, 2026-11-28).
 - Q: Tie-dye can't be colony-only (constitution Principle I); what's the player's route? → A: A **Dye Vat**: the player puts in a plain item and one terpene vial for each colour of a colourway and picks any of the 8 patterns. Pattern and colourway names in data-model.md approved as written (user, 2026-11-28).
 
 ## User Scenarios & Testing *(mandatory)*

@@ -21,12 +21,18 @@ public final class TieDyeRules {
     /** The things the Shack dyes. */
     public enum Kind { HEMP, RUG, COUCH, BED, SHIRT }
 
-    /** A curated palette of 2 to 4 colour codes. */
+    /**
+     * 1 to 4 colour codes for a pattern's slots: one of the curated presets, or any the player picks (the user, 2026-11-28). A picked one
+     * is written as its codes joined by commas, "mc_red,lav_pin_pin", which is also its id.
+     */
     public record Colourway(String id, List<String> colours) {
         public Colourway {
             colours = List.copyOf(colours);
-            if (colours.size() < 2 || colours.size() > SLOTS) throw new IllegalArgumentException(id + ": " + colours.size() + " colours");
+            if (colours.isEmpty() || colours.size() > SLOTS) throw new IllegalArgumentException(id + ": " + colours.size() + " colours");
         }
+
+        /** A picked colourway from its codes; its id is the codes joined by commas. */
+        public static Colourway picked(List<String> codes) { return new Colourway(String.join(",", codes), codes); }
 
         public String colour(int slot) { return colours.get(Math.floorMod(slot, colours.size())); }
 

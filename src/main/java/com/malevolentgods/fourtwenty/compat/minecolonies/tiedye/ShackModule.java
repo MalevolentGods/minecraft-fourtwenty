@@ -21,8 +21,9 @@ public final class ShackModule extends AbstractBuildingModule {
     public record OrderView(int id, int pattern, String colourway, TieDyeRules.Kind kind, String wood, int count, int made) {}
 
     public record View(int level, String workers, ShackBuilding.Activity activity, String reason, List<TieDyeRules.Supply> missing, long made,
-                       List<Boolean> patterns, List<ColourwayView> colourways, List<OrderView> queue, List<Integer> underWay, List<TieDyeRules.Kind> kinds) {
-        public static final View EMPTY = new View(0, "", ShackBuilding.Activity.IDLE, "", List.of(), 0, List.of(), List.of(), List.of(), List.of(), List.of());
+                       List<Boolean> patterns, List<ColourwayView> colourways, List<OrderView> queue, List<Integer> underWay, List<TieDyeRules.Kind> kinds,
+                       List<String> known) {
+        public static final View EMPTY = new View(0, "", ShackBuilding.Activity.IDLE, "", List.of(), 0, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
 
         public void write(RegistryFriendlyByteBuf b) {
             b.writeVarInt(level); b.writeUtf(workers); b.writeEnum(activity); b.writeUtf(reason);
@@ -36,6 +37,7 @@ public final class ShackModule extends AbstractBuildingModule {
             });
             b.writeCollection(underWay, (x, id) -> x.writeVarInt(id));
             b.writeCollection(kinds, (x, k) -> x.writeEnum(k));
+            b.writeCollection(known, (x, c) -> x.writeUtf(c, 64));
         }
 
         public static View read(RegistryFriendlyByteBuf b) {
@@ -51,7 +53,8 @@ public final class ShackModule extends AbstractBuildingModule {
                     x.readUtf(64), x.readVarInt(), x.readVarInt()));
             List<Integer> underWay = b.readList(x -> x.readVarInt());
             List<TieDyeRules.Kind> kinds = b.readList(x -> x.readEnum(TieDyeRules.Kind.class));
-            return new View(level, workers, activity, reason, missing, made, patterns, colourways, queue, underWay, kinds);
+            List<String> known = b.readList(x -> x.readUtf(64));
+            return new View(level, workers, activity, reason, missing, made, patterns, colourways, queue, underWay, kinds, known);
         }
     }
 
@@ -84,6 +87,6 @@ public final class ShackModule extends AbstractBuildingModule {
         var activity = assigned.isEmpty() ? ShackBuilding.Activity.PAUSED : shack.activity();
         String reason = assigned.isEmpty() ? "tiedye.fourtwenty.status.no_worker" : shack.reason();
         return new View(shack.getBuildingLevel(), names, activity, reason, List.copyOf(q.missing()), shack.made(), patterns, colourways, queue,
-                q.orders().stream().filter(o -> q.underWay(o.id())).map(OrderQueue.Order::id).toList(), kinds);
+                q.orders().stream().filter(o -> q.underWay(o.id())).map(OrderQueue.Order::id).toList(), kinds, List.copyOf(known));
     }
 }

@@ -35,7 +35,10 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
     private static final String PATTERN = "pattern|", COLOURWAY = "colourway|";
     private static final String FRAME = "minecolonies:textures/gui/builderhut/builder_button_medium_small.png";
     private int pattern, countIndex = 2, seen = -1;
-    private String colourway = "ashtray";
+    /** The colours picked for slots 1-4 (null = none; slot 1 always has one), the slot being picked for, and the last preset used. */
+    private final String[] colours = {"mc_black", "mc_gray", "mc_white", null};
+    private int slot, preset = -1;
+    private static final String SLOT = "slot|", PICK = "pick|";
     private TieDyeRules.Kind kind = TieDyeRules.Kind.HEMP;
 
     public ShackWindow(ShackView view) {
@@ -44,6 +47,8 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
         registerButton("less", () -> { countIndex = Math.max(0, countIndex - 1); redraw(); });
         registerButton("more", () -> { countIndex = Math.min(COUNTS.length - 1, countIndex + 1); redraw(); });
         registerButton("order", this::order);
+        registerButton("preset", this::nextPreset);
+        registerButton("clear", () -> { if (slot > 0) colours[slot] = null; redraw(); });
         ScrollingList queue = findPaneOfTypeByID("queue", ScrollingList.class);
         registerButton("cancel", (Button b) -> {
             int i = queue.getListElementIndexByPane(b);
@@ -62,7 +67,13 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
     @Override public void onButtonClicked(Button button) {
         String id = button.getID();
         if (id != null && id.startsWith(PATTERN)) { pattern = Integer.parseInt(id.substring(PATTERN.length())); redraw(); return; }
-        if (id != null && id.startsWith(COLOURWAY)) { colourway = id.substring(COLOURWAY.length()); redraw(); return; }
+        if (id != null && id.startsWith(SLOT)) { slot = Integer.parseInt(id.substring(SLOT.length())); redraw(); return; }
+        if (id != null && id.startsWith(PICK)) {
+            colours[slot] = id.substring(PICK.length());
+            slot = Math.min(TieDyeRules.SLOTS - 1, slot + 1);
+            redraw();
+            return;
+        }
         super.onButtonClicked(button);
     }
 
@@ -75,10 +86,28 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
 
     private void order() { send(TieDyeNetwork.Action.ADD, 0); }
 
+    /** The picked colours as a colourway id: their codes in slot order, joined with commas. */
+    private String colourway() {
+        List<String> codes = new ArrayList<>();
+        for (String c : colours) if (c != null) codes.add(c);
+        return String.join(",", codes);
+    }
+
+    /** Fills the slots from the next of the 16 presets. */
+    private void nextPreset() {
+        var presets = com.malevolentgods.fourtwenty.tiedye.Colourways.list();
+        if (presets.isEmpty()) return;
+        preset = (preset + 1) % presets.size();
+        var codes = presets.get(preset).colours();
+        for (int i = 0; i < TieDyeRules.SLOTS; i++) colours[i] = i < codes.size() ? codes.get(i) : null;
+        slot = 0;
+        redraw();
+    }
+
     private void send(TieDyeNetwork.Action action, int order) {
         var connection = Minecraft.getInstance().getConnection();
         if (connection == null || !connection.hasChannel(TieDyeNetwork.OrderAction.TYPE)) return;
-        PacketDistributor.sendToServer(new TieDyeNetwork.OrderAction(moduleView.colonyId(), moduleView.position(), action, pattern, colourway, kind,
+        PacketDistributor.sendToServer(new TieDyeNetwork.OrderAction(moduleView.colonyId(), moduleView.position(), action, pattern, colourway(), kind,
                 "", COUNTS[countIndex], order));
     }
 
@@ -88,9 +117,10 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
         if (!v.kinds().isEmpty() && !v.kinds().contains(kind)) kind = v.kinds().getFirst();
         set("status", status(v));
         boolean patternOpen = pattern < v.patterns().size() && v.patterns().get(pattern);
-        ShackModule.ColourwayView chosen = v.colourways().stream().filter(c -> c.id().equals(colourway)).findFirst().orElse(null);
+        String colourway = colourway();
+        boolean coloursOpen = colours[0] != null && v.known().containsAll(java.util.Arrays.stream(colours).filter(java.util.Objects::nonNull).toList());
         set("patternLabel", Component.translatable("tiedye.fourtwenty.orders.pattern", patternName(pattern)));
-        set("colourwayLabel", Component.translatable("tiedye.fourtwenty.orders.colourway", chosen == null ? Component.literal("?") : colourwayName(chosen)));
+        set("colourwayLabel", Component.translatable("tiedye.fourtwenty.orders.colours", com.malevolentgods.fourtwenty.tiedye.TieDyeItem.colourwayName(colourway)));
 
         View patterns = findPaneOfTypeByID("patterns", View.class);
         clear(patterns);
@@ -99,13 +129,22 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
             Component tip = open ? patternName(p) : Component.translatable("tiedye.fourtwenty.orders.pattern_locked", patternName(p));
             swatch(patterns, PATTERN + p, p * 20 + 2, 0, new TieDye(p, colourway), p == pattern, !open, tip);
         }
-        View colourways = findPaneOfTypeByID("colourways", View.class);
-        clear(colourways);
-        for (int i = 0; i < v.colourways().size(); i++) {
-            var c = v.colourways().get(i);
-            MutableComponent tip = colourwayName(c).copy();
-            if (!c.orderable()) tip.append("\n").append(Component.translatable("tiedye.fourtwenty.orders.colourway_locked"));
-            swatch(colourways, COLOURWAY + c.id(), (i % 8) * 20 + 2, (i / 8) * 20, new TieDye(pattern, c.id()), c.id().equals(colourway), !c.orderable(), tip);
+        View picker = findPaneOfTypeByID("colourways", View.class);
+        clear(picker);
+        // the four slots: each its colour, the one being picked for framed
+        for (int k = 0; k < TieDyeRules.SLOTS; k++) {
+            Component tip = colours[k] == null ? Component.translatable("tiedye.fourtwenty.orders.slot_empty", k + 1)
+                    : Component.translatable("tiedye.fourtwenty.orders.slot", k + 1, com.malevolentgods.fourtwenty.tiedye.TieDyeItem.colourName(colours[k]));
+            colourCell(picker, SLOT + k, k * 20 + 2, 0, 19, colours[k], k == slot, false, tip);
+        }
+        // the palette: all 80 colours, the ones the College hasn't researched greyed
+        var palette = com.malevolentgods.fourtwenty.tiedye.Colourways.palette();
+        for (int i = 0; i < palette.size(); i++) {
+            String code = palette.get(i);
+            boolean known = v.known().contains(code);
+            MutableComponent tip = com.malevolentgods.fourtwenty.tiedye.TieDyeItem.colourName(code).copy();
+            if (!known) tip.append(" ").append(Component.translatable("tiedye.fourtwenty.orders.colour_locked"));
+            colourCell(picker, PICK + code, (i % 16) * 10 + 2, 22 + (i / 16) * 10, 9, code, false, !known, tip);
         }
 
         boolean kindOpen = v.level() >= TieDyeRules.minLevel(kind);
@@ -114,7 +153,7 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
                 : Component.translatable("tiedye.fourtwenty.orders.kind_locked", kindName, TieDyeRules.minLevel(kind)));
         set("count", Component.literal(String.valueOf(COUNTS[countIndex])));
         Button order = findPaneOfTypeByID("order", Button.class);
-        boolean canOrder = patternOpen && chosen != null && chosen.orderable() && v.kinds().contains(kind) && kindOpen;
+        boolean canOrder = patternOpen && coloursOpen && v.kinds().contains(kind) && kindOpen;
         order.setText(Component.translatable(canOrder ? "tiedye.fourtwenty.orders.order" : "tiedye.fourtwenty.orders.cannot"));
         order.setEnabled(canOrder);
 
@@ -122,8 +161,7 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
         ScrollingList queue = findPaneOfTypeByID("queue", ScrollingList.class);
         queue.setDataProvider(() -> v.queue().size(), (index, row) -> {
             var o = v.queue().get(index);
-            var cw = v.colourways().stream().filter(c -> c.id().equals(o.colourway())).findFirst().orElse(null);
-            Component name = cw == null ? Component.literal("?") : colourwayName(cw);
+            Component name = com.malevolentgods.fourtwenty.tiedye.TieDyeItem.colourwayName(o.colourway());
             row.findPaneOfTypeByID("line", Text.class).setText(Component.translatable("tiedye.fourtwenty.orders.line", patternName(o.pattern()),
                     Component.translatable("tiedye.fourtwenty.kind." + o.kind().name().toLowerCase(Locale.ROOT)), name, o.made(), o.count()));
             row.findPaneByID("cancel").setVisible(!v.underWay().contains(o.id()));
@@ -143,6 +181,31 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
             if (!parts.isEmpty()) line.append(" ").append(String.join(", ", parts));
         }
         return line;
+    }
+
+    /** A colour button: a flat square of the colour (grey and hatched for none), framed when chosen, dimmed and dead when greyed. */
+    private static void colourCell(View into, String id, int x, int y, int size, String code, boolean chosen, boolean greyed, Component tip) {
+        ButtonImage button = new ButtonImage();
+        button.setID(id);
+        button.setSize(size, size);
+        button.setPosition(x, y);
+        button.setEnabled(!greyed);
+        into.addChild(button);
+        StudyTreePane.Rects face = new StudyTreePane.Rects();
+        face.setSize(size, size);
+        face.setPosition(x, y);
+        if (code == null) {
+            face.add(0, 0, size, size, 0xFFB8AFA2);
+            for (int d = 2; d < size - 2; d += 3) face.add(d, d, 1, 1, 0xFF6E655A);
+        } else {
+            face.add(0, 0, size, size, 0xFF000000 | com.malevolentgods.fourtwenty.tiedye.Colourways.rgb(code));
+        }
+        if (greyed) face.add(0, 0, size, size, 0xB0605850);
+        face.outline(0, 0, size, size, chosen ? 0xFF3B2412 : 0x60000000);
+        if (chosen && size > 12) face.outline(1, 1, size - 2, size - 2, 0xFFFFF3D0);
+        face.setEnabled(false);
+        into.addChild(face);
+        PaneBuilders.tooltipBuilder().hoverPane(button).append(tip).build();
     }
 
     /** A swatch button: a tie-dyed hemp icon in a look, framed when chosen, greyed when it can't be ordered. */
