@@ -114,21 +114,42 @@ def slots(pattern, size=SIZE, seed=1):
 
 
 def from_art(pattern, size):
-    """Slots and shade from an image of four flat key colours: each pixel to its nearest key, its brightness as the fabric's shade."""
-    img = Image.open(ART / f'{pattern}.png').convert('RGB').resize((size, size), Image.LANCZOS)
-    px = img.load()
-    grid, shade = [], []
-    for y in range(size):
-        row, srow = [], []
-        for x in range(size):
-            c = px[x, y]
+    """Slots and shade from an image of four flat key colours. Every source pixel is matched to its nearest key first, then each output
+    pixel takes the most common key under it (resampling colours first would blend two dyes into a third one's key and leave stray
+    speckles), and a pixel unlike all four of its neighbours takes theirs. Shade is the source's brightness within its key."""
+    src = Image.open(ART / f'{pattern}.png').convert('RGB')
+    w, h = src.size
+    sp = src.load()
+    keys = [[0] * w for _ in range(h)]
+    lights = [[0.0] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            c = sp[x, y]
             k = min(range(SLOTS), key=lambda i: sum((a - b) ** 2 for a, b in zip(c, KEYS[i])))
-            key = KEYS[k]
-            lit = sum(c) / max(1, sum(key))
+            keys[y][x] = k
+            lights[y][x] = sum(c) / max(1, sum(KEYS[k]))
+    grid, shade = [], []
+    for ty in range(size):
+        y0, y1 = ty * h // size, max(ty * h // size + 1, (ty + 1) * h // size)
+        row, srow = [], []
+        for tx in range(size):
+            x0, x1 = tx * w // size, max(tx * w // size + 1, (tx + 1) * w // size)
+            votes, light = [0] * SLOTS, [0.0] * SLOTS
+            for y in range(y0, y1):
+                for x in range(x0, x1):
+                    votes[keys[y][x]] += 1
+                    light[keys[y][x]] += lights[y][x]
+            k = max(range(SLOTS), key=lambda i: votes[i])
             row.append(k)
-            srow.append(max(0.7, min(1.0, 0.82 + 0.18 * lit)))
+            srow.append(max(0.7, min(1.0, 0.82 + 0.18 * light[k] / votes[k])))
         grid.append(row)
         shade.append(srow)
+    # a lone pixel (all four neighbours another single key) joins them: specks that small read as noise, not dye
+    for y in range(size):
+        for x in range(size):
+            around = {grid[(y + dy) % size][(x + dx) % size] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))}
+            if len(around) == 1 and grid[y][x] not in around:
+                grid[y][x] = around.pop()
     return grid, shade
 
 
