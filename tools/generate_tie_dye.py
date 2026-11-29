@@ -155,13 +155,20 @@ def from_art(pattern, size):
 
 def masks(pattern, size=SIZE):
     grid, shade = from_art(pattern, size) if (ART / f'{pattern}.png').exists() else slots(pattern, size)
+    # The four layers are drawn in slot order in one plane. Where two slots meet, each layer samples its own sprite, and rounding can
+    # leave both transparent for a fragment: a pinhole showing what's behind (the user saw it as a moving sheen). So each slot also
+    # covers every pixel of a higher slot that touches it: those pixels are drawn over by the higher layer anyway, so the picture is
+    # unchanged, but no edge is ever left uncovered.
     out = []
     for k in range(SLOTS):
         img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
         px = img.load()
         for y in range(size):
             for x in range(size):
-                if grid[y][x] == k:
+                own = grid[y][x] == k
+                under = grid[y][x] > k and any(grid[y + dy][x + dx] == k for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                                               if 0 <= x + dx < size and 0 <= y + dy < size)
+                if own or under:
                     g = int(255 * shade[y][x])
                     px[x, y] = (g, g, g, 255)
         out.append(img)
