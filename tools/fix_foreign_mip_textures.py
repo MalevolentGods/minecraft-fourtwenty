@@ -21,10 +21,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'src/main/resources/assets'
 
-# (jar name prefix, texture path inside the jar)
-OFFENDERS = [
-    ('displaydelight', 'assets/displaydelight/textures/block/ctd_pufferfish_roll.png'),
-]
+# mods whose block and item textures are scanned; every one too small or oddly sized to mipmap is rescued
+MODS = ['displaydelight']
 MIP = 16   # both sides a multiple of 16 allows mip level 4, the game's default
 
 
@@ -36,22 +34,27 @@ def scale_for(w, h):
 
 
 def main(mods):
-    for prefix, path in OFFENDERS:
+    import re
+    for prefix in MODS:
         jars = sorted(Path(mods).glob(prefix + '*.jar'))
         if not jars:
-            print(f'skip {path}: no {prefix} jar in {mods}')
+            print(f'skip {prefix}: no jar in {mods}')
             continue
+        fixed = 0
         with zipfile.ZipFile(jars[-1]) as z:
-            img = Image.open(io.BytesIO(z.read(path))).convert('RGBA')
-            mcmeta = path + '.mcmeta' if path + '.mcmeta' in z.namelist() else None
-            if mcmeta:
-                print(f'skip {path}: animated textures are not handled')
-                continue
-        k = scale_for(*img.size)
-        out = ASSETS / path[len('assets/'):]
-        out.parent.mkdir(parents=True, exist_ok=True)
-        img.resize((img.width * k, img.height * k), Image.NEAREST).save(out)
-        print(f'{path}: {img.size} x{k} -> {img.width * k}x{img.height * k} ({jars[-1].name})')
+            names = set(z.namelist())
+            for path in sorted(names):
+                if not re.match(r'assets/[^/]+/textures/(block|item)/.+\.png$', path) or path + '.mcmeta' in names:
+                    continue                      # animated textures are left alone
+                img = Image.open(io.BytesIO(z.read(path))).convert('RGBA')
+                if img.width % MIP == 0 and img.height % MIP == 0:
+                    continue
+                k = scale_for(*img.size)
+                out = ASSETS / path[len('assets/'):]
+                out.parent.mkdir(parents=True, exist_ok=True)
+                img.resize((img.width * k, img.height * k), Image.NEAREST).save(out)
+                fixed += 1
+        print(f'{jars[-1].name}: {fixed} textures rescued')
 
 
 if __name__ == '__main__':
