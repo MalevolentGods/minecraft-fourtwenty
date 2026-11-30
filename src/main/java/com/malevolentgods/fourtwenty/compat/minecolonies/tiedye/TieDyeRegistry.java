@@ -64,6 +64,7 @@ public final class TieDyeRegistry {
                     || event.getTabKey() == com.malevolentgods.fourtwenty.registry.ModCreativeTabs.FOUR_TWENTY_TAB.getKey()) event.accept(ITEM.get());
         });
         TieDyeNetwork.register(bus);
+        Shirts.register(bus);
     }
 
     private TieDyeRegistry() {}

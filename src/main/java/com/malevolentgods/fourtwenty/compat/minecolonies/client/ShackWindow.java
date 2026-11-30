@@ -40,6 +40,9 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
     private int slot, preset = -1;
     private static final String SLOT = "slot|", PICK = "pick|";
     private TieDyeRules.Kind kind = TieDyeRules.Kind.HEMP;
+    /** For a bed: which wood, of the Fancy Bed woods. */
+    private int wood;
+    private static final java.util.List<String> WOODS = com.malevolentgods.fourtwenty.registry.ModBlocks.SIDE_TABLE_WOODS;
 
     public ShackWindow(ShackView view) {
         super(view, ResourceLocation.parse("fourtwenty:gui/tiedye_orders.xml"));
@@ -80,7 +83,12 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
     private void nextKind() {
         var kinds = moduleView.view.kinds();
         if (kinds.isEmpty()) return;
-        kind = kinds.get((kinds.indexOf(kind) + 1) % kinds.size());
+        // a bed steps through every wood before the next kind
+        if (kind == TieDyeRules.Kind.BED && wood < WOODS.size() - 1) wood++;
+        else {
+            kind = kinds.get((kinds.indexOf(kind) + 1) % kinds.size());
+            wood = 0;
+        }
         redraw();
     }
 
@@ -108,7 +116,7 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
         var connection = Minecraft.getInstance().getConnection();
         if (connection == null || !connection.hasChannel(TieDyeNetwork.OrderAction.TYPE)) return;
         PacketDistributor.sendToServer(new TieDyeNetwork.OrderAction(moduleView.colonyId(), moduleView.position(), action, pattern, colourway(), kind,
-                "", COUNTS[countIndex], order));
+                kind == TieDyeRules.Kind.BED ? WOODS.get(wood) : "", COUNTS[countIndex], order));
     }
 
     private void redraw() {
@@ -148,12 +156,15 @@ public final class ShackWindow extends AbstractModuleWindow<ShackView> {
         }
 
         boolean kindOpen = v.level() >= TieDyeRules.minLevel(kind);
-        MutableComponent kindName = Component.translatable("tiedye.fourtwenty.kind." + kind.name().toLowerCase(Locale.ROOT));
+        MutableComponent kindName = kind == TieDyeRules.Kind.BED
+                ? Component.translatable("tiedye.fourtwenty.orders.bed_wood", Component.translatable("block.fourtwenty.tie_dyed_" + WOODS.get(wood) + "_bed"))
+                : Component.translatable("tiedye.fourtwenty.kind." + kind.name().toLowerCase(Locale.ROOT));
         findPaneOfTypeByID("kind", Button.class).setText(kindOpen ? kindName
                 : Component.translatable("tiedye.fourtwenty.orders.kind_locked", kindName, TieDyeRules.minLevel(kind)));
         set("count", Component.literal(String.valueOf(COUNTS[countIndex])));
         Button order = findPaneOfTypeByID("order", Button.class);
-        boolean canOrder = patternOpen && coloursOpen && v.kinds().contains(kind) && kindOpen;
+        boolean helper = kind == TieDyeRules.Kind.HELPER;
+        boolean canOrder = (helper || (patternOpen && coloursOpen)) && v.kinds().contains(kind) && kindOpen;
         order.setText(Component.translatable(canOrder ? "tiedye.fourtwenty.orders.order" : "tiedye.fourtwenty.orders.cannot"));
         order.setEnabled(canOrder);
 

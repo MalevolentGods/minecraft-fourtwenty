@@ -51,7 +51,7 @@ A later study in the same line replaces the earlier one; they don't add up. Only
 
 **Armory** teaches the colony's Blacksmith the Dab Cell, the Kush Suit and the Blazer.
 
-**Textiles** studies patterns for the Tie Dye Shack.
+**Textiles** studies patterns for the Tie Dye Shack, one each: Crumple, Stripes, Bullseye, Spiral, Sunburst, Shibori, Heart and Mandala.
 
 # Colours
 The College never teaches you a colour. It teaches the colony, and only the colony's own workers use what it learns. You still catch yours at the Inspiration Infuser.

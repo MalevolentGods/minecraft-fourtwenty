@@ -56,6 +56,7 @@ public final class TieDyeOrders {
             case COUCH -> "fourtwenty:couch_natural";
             case BED -> "fourtwenty:" + (wood == null || wood.isEmpty() ? "oak" : wood) + "_bed";
             case SHIRT -> "minecraft:white_wool";
+            case HELPER -> "fourtwenty:natural_hemp";
         };
     }
 
@@ -63,7 +64,14 @@ public final class TieDyeOrders {
     public static Item output(TieDyeRules.Kind kind, String wood) {
         return switch (kind) {
             case HEMP -> ModTieDye.HEMP_ITEM.get();
-            default -> null;
+            case RUG -> ModTieDye.RUG_ITEM.get();
+            case COUCH -> ModTieDye.COUCH_ITEM.get();
+            case BED -> {
+                var bed = ModTieDye.BED_ITEMS.get(wood == null || wood.isEmpty() ? "oak" : wood);
+                yield bed == null ? null : bed.get();
+            }
+            case SHIRT -> ModTieDye.SHIRT.get();
+            case HELPER -> ModTieDye.HIPPIE_HELPER.get();
         };
     }
 
@@ -81,9 +89,11 @@ public final class TieDyeOrders {
 
     /** Why an order was refused, or null when it was added. */
     public static String add(IColony colony, UUID by, int pattern, String colourway, TieDyeRules.Kind kind, String wood, int count) {
-        if (!patternUnlocked(colony, pattern)) return "tiedye.fourtwenty.refused.pattern";
-        if (!colourwayOrderable(colony, colourway)) return "tiedye.fourtwenty.refused.colourway";
+        boolean helper = kind == TieDyeRules.Kind.HELPER;   // a Hippie Helper has no look, so it needs no pattern or colours
+        if (!helper && !patternUnlocked(colony, pattern)) return "tiedye.fourtwenty.refused.pattern";
+        if (!helper && !colourwayOrderable(colony, colourway)) return "tiedye.fourtwenty.refused.colourway";
         if (kind == null || !available(kind) || count < 1 || count > MAX_COUNT) return "tiedye.fourtwenty.refused.kind";
+        if (kind == TieDyeRules.Kind.BED && !com.malevolentgods.fourtwenty.registry.ModBlocks.SIDE_TABLE_WOODS.contains(wood)) return "tiedye.fourtwenty.refused.kind";
         if (!levelAllows(colony, kind)) return "tiedye.fourtwenty.refused.level";
         record(colony).add(pattern, colourway, kind, wood, count, by);
         changed(colony);
@@ -162,7 +172,8 @@ public final class TieDyeOrders {
         q.finishBatch(batchId);
         changed(colony);
         int square = TieDyeRules.maxSquare(shack.getBuildingLevel());
-        if (out != null) deliver(colony, shack, ModTieDye.stack(out, new TieDye(order.pattern(), order.colourway(), square), batch.items()));
+        if (out != null) deliver(colony, shack, order.kind() == TieDyeRules.Kind.HELPER ? new net.minecraft.world.item.ItemStack(out, batch.items())
+                : ModTieDye.stack(out, new TieDye(order.pattern(), order.colourway(), square), batch.items()));
         return batch.items();
     }
 

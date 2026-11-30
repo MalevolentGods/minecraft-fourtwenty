@@ -32,6 +32,16 @@ public final class TieDyeBlocks {
         return level.getBlockEntity(pos) instanceof TieDyeBlockEntity be ? be.look() : null;
     }
 
+    /** After a tie-dyed block that spreads over squares is placed: pinned if a Hippie Helper's in hand, then the squares around refitted. */
+    public static void placed(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
+        int size = placer instanceof net.minecraft.world.entity.player.Player player ? HippieHelperItem.heldSize(player) : 0;
+        if (size > 0) {
+            TieDye look = stack.get(ModDataComponents.TIE_DYE.get());
+            TieDyeFits.pin(level, pos, com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.pinned(size, look == null ? 1 : look.square()));
+        }
+        TieDyeFits.refresh(level, pos);
+    }
+
     /** A tie-dyed hemp block: Natural Hemp in a pattern and colourway. */
     public static final class Hemp extends Block implements EntityBlock {
         public Hemp(Properties properties) {
@@ -50,12 +60,7 @@ public final class TieDyeBlocks {
         @Override public void setPlacedBy(@Nonnull net.minecraft.world.level.Level level, @Nonnull BlockPos pos, @Nonnull BlockState state,
                                           net.minecraft.world.entity.LivingEntity placer, @Nonnull ItemStack stack) {
             super.setPlacedBy(level, pos, state, placer, stack);
-            int size = placer instanceof net.minecraft.world.entity.player.Player player ? HippieHelperItem.heldSize(player) : 0;
-            if (size > 0) {
-                TieDye look = stack.get(ModDataComponents.TIE_DYE.get());
-                TieDyeFits.pin(level, pos, com.malevolentgods.fourtwenty.domain.tiedye.HippieRules.pinned(size, look == null ? 1 : look.square()));
-            }
-            TieDyeFits.refresh(level, pos);
+            placed(level, pos, placer, stack);
         }
 
         @Override protected void onRemove(@Nonnull BlockState state, @Nonnull net.minecraft.world.level.Level level, @Nonnull BlockPos pos,

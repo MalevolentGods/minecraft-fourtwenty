@@ -19,6 +19,11 @@ public class TieDyeItem extends BlockItem {
     public TieDyeItem(Block block, Properties properties) { super(block, properties); }
 
     @Override public void appendHoverText(@Nonnull ItemStack stack, @Nonnull TooltipContext context, @Nonnull List<Component> tooltip, @Nonnull TooltipFlag flag) {
+        lookLines(stack, tooltip);
+    }
+
+    /** A tie-dyed thing's tooltip: its pattern, its colourway, and the biggest square it spreads across. */
+    public static void lookLines(ItemStack stack, List<Component> tooltip) {
         TieDye look = stack.get(ModDataComponents.TIE_DYE.get());
         if (look == null) return;
         tooltip.add(Component.translatable("tiedye.fourtwenty.pattern." + look.pattern()).withStyle(ChatFormatting.GRAY));

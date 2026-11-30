@@ -104,9 +104,16 @@ public final class TieDyeShackGameTests {
             h.assertTrue(second >= 0 && q.batch(second).items() == 2, "a second Tie Dyer takes the other 2");
             // save and reload mid-batch
             var provider = h.getLevel().registryAccess();
+            var shirt = com.malevolentgods.fourtwenty.tiedye.ModTieDye.stack(com.malevolentgods.fourtwenty.tiedye.ModTieDye.SHIRT.get(),
+                    new com.malevolentgods.fourtwenty.tiedye.TieDye(3, "lagoon"), 1);
+            TieDyeSavedData.get(h.getLevel()).shirts(colony.getID()).put(7, shirt);
             var saved = TieDyeSavedData.get(h.getLevel()).save(new net.minecraft.nbt.CompoundTag(), provider);
-            var back = TieDyeSavedData.read(saved, provider).orders(colony.getID());
+            var reread = TieDyeSavedData.read(saved, provider);
+            var back = reread.orders(colony.getID());
             h.assertTrue(back.batches().size() == 2 && back.batch(batchId).owner() == 101 && back.head().count() == 6, "orders and batches survive a save");
+            var worn = reread.shirts(colony.getID()).get(7);
+            h.assertTrue(worn != null && net.minecraft.world.item.ItemStack.isSameItemSameComponents(worn, shirt), "a colonist's shirt survives a save: " + worn);
+            TieDyeSavedData.get(h.getLevel()).shirts(colony.getID()).remove(7);
             q.dropBatch(second);
             for (int line = 0; line < batch.supplies().size(); line++) q.deliver(batchId, line, batch.supplies().get(line).count());
             int made = TieDyeOrders.finishBatch(colony, building, batchId);

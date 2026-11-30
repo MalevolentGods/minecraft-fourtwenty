@@ -18,8 +18,8 @@ public final class TieDyeRules {
     /** The 8 patterns in order, by key; pattern {@code i} is unlocked by the College study {@code fourtwenty:tex_<key>}. */
     public static final List<String> PATTERNS = List.of("crumple", "stripes", "bullseye", "spiral", "sunburst", "shibori", "heart", "mandala");
 
-    /** The things the Shack dyes. */
-    public enum Kind { HEMP, RUG, COUCH, BED, SHIRT }
+    /** The things the Shack dyes, and the Hippie Helper it also makes (no look of its own). */
+    public enum Kind { HEMP, RUG, COUCH, BED, SHIRT, HELPER }
 
     /**
      * 1 to 4 colour codes for a pattern's slots: one of the curated presets, or any the player picks (the user, 2026-11-28). A picked one
@@ -46,7 +46,7 @@ public final class TieDyeRules {
     /** The Shack level a kind needs (the user, 2026-11-28): hemp 1, rugs 2, couches 3, beds 4, shirts 5. */
     public static int minLevel(Kind kind) {
         return switch (kind) {
-            case HEMP -> 1;
+            case HEMP, HELPER -> 1;
             case RUG -> 2;
             case COUCH -> 3;
             case BED -> 4;

@@ -31,17 +31,17 @@ Paths: `…` = `src/main/java/com/malevolentgods/fourtwenty`; `mc…` = `…/com
 
 ## Phase 4: US3, rugs, couches and beds (M2)
 
-- [ ] T016 [P] [US3] Rug masks and models; `tie_dyed_rug` joining only the same pattern and colourway (reads the item in hand at placement)
-- [ ] T017 [P] [US3] Couch masks and models; `tie_dyed_couch` (a `CouchBlock`, sitting works)
-- [ ] T018 [P] [US3] Blanket masks and models; `tie_dyed_<wood>_bed` for the 10 woods (Fancy Bed with `pattern` in place of `blanket`; shapes and sleeping work)
-- [ ] T019 [US3] Orders and the Tie Dyer handle all kinds; game tests for rug joining and each kind's look
+- [X] T016 [P] [US3] Rug masks and models; `tie_dyed_rug` joining only the same pattern and colourway (reads the item in hand at placement)
+- [X] T017 [P] [US3] Couch masks and models; `tie_dyed_couch` (a `CouchBlock`, sitting works)
+- [X] T018 [P] [US3] Blanket masks and models; `tie_dyed_<wood>_bed` for the 10 woods (Fancy Bed with `pattern` in place of `blanket`; shapes and sleeping work)
+- [X] T019 [US3] Orders and the Tie Dyer handle all kinds; game tests for rug joining and each kind's look
 - [ ] T020 [US3] In game: quickstart M2. Report and commit (M2)
 
 ## Phase 5: US3, shirts (M3)
 
-- [ ] T021 [US3] `tie_dye_shirt` item; give, swap, take back on colonists (members only); shirts in `TieDyeSavedData`; dropped on death or leaving
-- [ ] T022 [US3] `fourtwenty:shirt` payload (tracking, start-tracking) and `mc…/client/ShirtLayer.java` on the citizen renderer and the Lifted body; shirt masks from the generator
-- [ ] T023 [US3] Colony game tests: give, swap, take, persistence
+- [X] T021 [US3] `tie_dye_shirt` item; give, swap, take back on colonists (members only); shirts in `TieDyeSavedData`; dropped on death or leaving
+- [X] T022 [US3] `fourtwenty:shirt` payload (tracking, start-tracking) and `mc…/client/ShirtLayer.java` on the citizen renderer and the Lifted body; shirt masks from the generator
+- [X] T023 [US3] Colony game tests: give, swap, take, persistence
 - [ ] T024 [US3] In game: quickstart M3. Report and commit (M3)
 
 ## Phase 6: US4, all patterns, levels and the hut (M4)
@@ -54,13 +54,13 @@ Paths: `…` = `src/main/java/com/malevolentgods/fourtwenty`; `mc…` = `…/com
 
 ## Phase 7: US5 and the player's route (M5)
 
-- [ ] T030 [US5] The Dye Vat (core, no MineColonies): block, menu (plain item, vials per colourway slot, pattern choice), recipe, model from a generator; game test
-- [ ] T031 [US5] Handbook: `entries/colony/tie_dye_shack.md` and a core Dye Vat page; the College page names the patterns; PDF rebuilt; `check_handbook.py` passes
+- [X] T030 [US5] The Dye Vat (core, no MineColonies): block, menu (plain item, vials per colourway slot, pattern choice), recipe, model from a generator; game test
+- [X] T031 [US5] Handbook: `entries/colony/tie_dye_shack.md` and a core Dye Vat page; the College page names the patterns; PDF rebuilt; `check_handbook.py` passes
 - [ ] T032 [US5] In game: quickstart M5, including Four Twenty without MineColonies. Report and commit (M5)
 
 ## Phase 8: Polish
 
-- [ ] T033 CHANGELOG (with the College, one release); BUILDINGS-PLAN Phase 7 status
+- [X] T033 CHANGELOG (with the College, one release); BUILDINGS-PLAN Phase 7 status
 - [ ] T034 Full quickstart pass; open the PR (no release, no tag)
 
 ## Dependencies

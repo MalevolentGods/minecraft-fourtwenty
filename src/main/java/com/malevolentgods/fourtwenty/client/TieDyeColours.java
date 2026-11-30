@@ -48,6 +48,30 @@ public final class TieDyeColours {
             var model = event.getModels().get(location);
             if (model != null) event.getModels().put(location, new TieDyeModel(model));
         }
+        // rugs, couches and beds: the plain piece's model with its fabric re-skinned
+        java.util.function.Predicate<String> rug = path -> path.startsWith("block/rug/");
+        java.util.function.Predicate<String> couch = path -> path.equals("block/hemp/natural");
+        java.util.function.Predicate<String> bed = path -> path.startsWith("block/bed/blanket_") || path.startsWith("block/bed/runner_");
+        reskin(event, ModTieDye.RUG.get(), ModTieDye.RUG_ITEM.get(), rug);
+        reskin(event, ModTieDye.COUCH.get(), ModTieDye.COUCH_ITEM.get(), couch);
+        for (var wood : ModTieDye.BEDS.keySet()) reskin(event, ModTieDye.BEDS.get(wood).get(), ModTieDye.BED_ITEMS.get(wood).get(), bed);
+    }
+
+    private static void reskin(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event, net.minecraft.world.level.block.Block block,
+                               net.minecraft.world.item.Item item, java.util.function.Predicate<String> fabric) {
+        for (var state : block.getStateDefinition().getPossibleStates()) {
+            var location = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
+            var model = event.getModels().get(location);
+            if (model != null) event.getModels().put(location, new TieDyeReskin(model, fabric));
+        }
+        var inventory = net.minecraft.client.resources.model.ModelResourceLocation.inventory(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item));
+        var model = event.getModels().get(inventory);
+        if (model != null) event.getModels().put(inventory, new TieDyeReskin(model, fabric));
+    }
+
+    @SubscribeEvent
+    public static void screens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(ModTieDye.DYE_VAT_MENU.get(), DyeVatScreen::new);
     }
 
     @SubscribeEvent

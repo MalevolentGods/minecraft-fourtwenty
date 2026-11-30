@@ -76,6 +76,7 @@ class TieDyeRulesTest {
     void theShackGrowsKindsAndSquaresByLevel() {
         assertEquals(1, TieDyeRules.minLevel(TieDyeRules.Kind.HEMP));
         assertEquals(5, TieDyeRules.minLevel(TieDyeRules.Kind.SHIRT));
+        assertEquals(1, TieDyeRules.minLevel(TieDyeRules.Kind.HELPER));
         assertArrayEquals(new int[] {2, 3, 4, 5, 5}, java.util.stream.IntStream.rangeClosed(1, 5).map(TieDyeRules::maxSquare).toArray());
         var five = square(0, 0, 5);
         assertEquals(SquareFit.Fit.ONE, SquareFit.fit((du, dv) -> five.contains((2 + du) + "," + (2 + dv)), 3), "a 3x3-dyed block won't spread 5x5");

@@ -50,7 +50,7 @@ public final class TieDyeFits {
 
     /** A block's look without its square size: what a pinned block must share with a pinned neighbour to carry on its square. */
     private static String base(net.minecraft.world.level.block.state.BlockState state, TieDyeBlockEntity be) {
-        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()) + "|" + state.getValue(TieDyeBlocks.PATTERN) + "|" + be.colourway();
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()) + "|" + be.look().pattern() + "|" + be.colourway();
     }
 
     /** Pins the block at {@code pos} to squares of {@code n} (a Hippie Helper was in hand when it went down). Server side. */
