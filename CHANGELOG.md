@@ -4,6 +4,8 @@ All notable changes to the FourTwenty mod will be documented in this file.
 
 ## [Unreleased]
 
+## [1.2.0]
+
 ### Added
 - **The Weed College** (with MineColonies; ships with the Tie Dye Shack): a hut whose Weedologist works through 63 studies of its own in six branches, separate from the University's research. Queue them on the hut's Studies tab (owner and officers), with a draggable tree per branch showing what each gives, costs and is waiting for. The Weedologist fetches the supplies, grows and harvests at the College's plots, works the Think Tank and writes up at the desk.
   - **Chemistry:** colours for the colony's dyers, and Terpinators on half, a quarter, then no BI (never faster).
