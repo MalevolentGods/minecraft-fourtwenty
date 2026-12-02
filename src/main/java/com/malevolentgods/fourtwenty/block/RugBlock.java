@@ -30,8 +30,8 @@ public class RugBlock extends CarpetBlock {
             NORTH_EAST = BooleanProperty.create("northeast"), SOUTH_EAST = BooleanProperty.create("southeast"),
             SOUTH_WEST = BooleanProperty.create("southwest"), NORTH_WEST = BooleanProperty.create("northwest");
     /** The eight neighbours, as (dx, dz), with their properties. */
-    private static final int[][] OFFSETS = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1}};
-    private static final BooleanProperty[] PROPERTIES = {NORTH, EAST, SOUTH, WEST, NORTH_EAST, SOUTH_EAST, SOUTH_WEST, NORTH_WEST};
+    protected static final int[][] OFFSETS = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1}};
+    protected static final BooleanProperty[] PROPERTIES = {NORTH, EAST, SOUTH, WEST, NORTH_EAST, SOUTH_EAST, SOUTH_WEST, NORTH_WEST};
 
     public RugBlock(Properties properties) {
         super(properties);

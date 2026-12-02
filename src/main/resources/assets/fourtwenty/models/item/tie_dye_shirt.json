@@ -1,0 +1,47 @@
+{
+  "parent": "fourtwenty:item/tie_dye_shirt_crumple",
+  "overrides": [
+    {
+      "predicate": {
+        "fourtwenty:pattern": 0.125
+      },
+      "model": "fourtwenty:item/tie_dye_shirt_stripes"
+    },
+    {
+      "predicate": {
+        "fourtwenty:pattern": 0.25
+      },
+      "model": "fourtwenty:item/tie_dye_shirt_bullseye"
+    },
+    {
+      "predicate": {
+        "fourtwenty:pattern": 0.375
+      },
+      "model": "fourtwenty:item/tie_dye_shirt_spiral"
+    },
+    {
+      "predicate": {
+        "fourtwenty:pattern": 0.5
+      },
+      "model": "fourtwenty:item/tie_dye_shirt_sunburst"
+    },
+    {
+      "predicate": {
+        "fourtwenty:pattern": 0.625
+      },
+      "model": "fourtwenty:item/tie_dye_shirt_shibori"
+    },
+    {
+      "predicate": {
+        "fourtwenty:pattern": 0.75
+      },
+      "model": "fourtwenty:item/tie_dye_shirt_heart"
+    },
+    {
+      "predicate": {
+        "fourtwenty:pattern": 0.875
+      },
+      "model": "fourtwenty:item/tie_dye_shirt_mandala"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "fourtwenty:item/tie_dye_shirt/sunburst_0",
+    "layer1": "fourtwenty:item/tie_dye_shirt/sunburst_1",
+    "layer2": "fourtwenty:item/tie_dye_shirt/sunburst_2",
+    "layer3": "fourtwenty:item/tie_dye_shirt/sunburst_3"
+  }
+}

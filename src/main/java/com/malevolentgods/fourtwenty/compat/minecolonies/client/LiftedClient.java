@@ -53,6 +53,7 @@ public final class LiftedClient {
         if (renderer instanceof LivingEntityRenderer living) {
             living.addLayer(new Glow(living));
             living.addLayer(new BoomboxLayer(living));   // the Midnight Machine (spec 014)
+            living.addLayer(new ShirtLayer(living));     // tie-dyed shirts (spec 018)
         }
     }
 

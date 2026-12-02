@@ -22,6 +22,17 @@
     "fourtwenty:warped_bed",
     "fourtwenty:warped_side_table",
     "fourtwenty:trim_tray",
-    "fourtwenty:curing_rack"
+    "fourtwenty:curing_rack",
+    "fourtwenty:tie_dyed_oak_bed",
+    "fourtwenty:tie_dyed_spruce_bed",
+    "fourtwenty:tie_dyed_birch_bed",
+    "fourtwenty:tie_dyed_jungle_bed",
+    "fourtwenty:tie_dyed_acacia_bed",
+    "fourtwenty:tie_dyed_dark_oak_bed",
+    "fourtwenty:tie_dyed_mangrove_bed",
+    "fourtwenty:tie_dyed_cherry_bed",
+    "fourtwenty:tie_dyed_crimson_bed",
+    "fourtwenty:tie_dyed_warped_bed",
+    "fourtwenty:dye_vat"
   ]
 }

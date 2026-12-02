@@ -1,0 +1,24 @@
+<window size="190 244">
+    <image source="minecolonies:textures/gui/builderhut/builder_paper.png" size="190 244"/>
+    <text size="160 12" pos="15 10" textalign="MIDDLE" color="black" label="$(tiedye.fourtwenty.orders.title)"/>
+    <text id="status" size="160 20" pos="15 23" color="#49352b" wrap="true"/>
+    <text id="patternLabel" size="160 10" pos="15 44" color="black"/>
+    <view id="patterns" size="164 20" pos="13 54"/>
+    <text id="colourwayLabel" size="160 10" pos="15 76" color="black"/>
+    <view id="colourways" size="164 72" pos="13 86"/>
+    <button id="preset" size="55 17" pos="99 87" textcolor="black" label="$(tiedye.fourtwenty.orders.preset)" source="minecolonies:textures/gui/builderhut/builder_button_medium_small.png"/>
+    <button id="clear" size="14 15" pos="158 88" source="minecolonies:textures/gui/button_x.png"/>
+    <button id="kind" size="52 17" pos="15 161" textcolor="black" source="minecolonies:textures/gui/builderhut/builder_button_medium_small.png"/>
+    <button id="less" size="15 17" pos="69 161" textcolor="black" label="-" source="minecolonies:textures/gui/builderhut/builder_button_medium_small.png"/>
+    <text id="count" size="20 17" pos="84 161" textalign="MIDDLE" color="black"/>
+    <button id="more" size="15 17" pos="104 161" textcolor="black" label="+" source="minecolonies:textures/gui/builderhut/builder_button_medium_small.png"/>
+    <button id="order" size="56 17" pos="121 161" textcolor="black" source="minecolonies:textures/gui/builderhut/builder_button_medium_small.png"/>
+    <text size="160 10" pos="15 181" color="black" label="$(tiedye.fourtwenty.orders.queue)"/>
+    <text id="empty" size="160 20" pos="15 192" color="#49352b" wrap="true" label="$(tiedye.fourtwenty.orders.queue_empty)"/>
+    <list id="queue" size="164 44" pos="15 192">
+        <view size="154 13">
+            <text id="line" size="138 12" pos="0 1" color="black"/>
+            <button id="cancel" size="10 10" pos="140 1" source="minecolonies:textures/gui/button_x.png"/>
+        </view>
+    </list>
+</window>

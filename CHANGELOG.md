@@ -14,6 +14,16 @@ All notable changes to the FourTwenty mod will be documented in this file.
   - Five levels in the Sensi Heights style (v122), up to two Weedologists, and a hut block with a greenhouse on its roof.
   - Researching a colour never teaches a player; a colour the owner or an officer has caught makes its study cheaper. Undiscovered accords stay unnamed on the board.
   - A Handbook page in the colony chapter.
+- **The Tie Dye Shack** (with MineColonies; ships with the Weed College): a hut whose Tie Dyer dyes in the colony's researched colours. Order on the hut's Orders tab (owner and officers): a pattern, up to four of the 80 colours or one of 16 preset colourways, a kind and a count. The Tie Dyer fetches plain pieces, Cured Buds and a bottle, dips at the vats, hangs the batch on the Curing Racks and delivers to the warehouse.
+  - **Eight patterns**, one per Textiles study: Crumple, Stripes, Bullseye, Spiral, Sunburst, Shibori, Heart and Mandala.
+  - **Five kinds**, one more each level: tie-dyed hemp (1), rugs that join only their own look (2), couches (3), beds in all ten woods that still sleep, join and set your spawn (4), and shirts (5).
+  - **Shirts:** right-click one of your colony's colonists with one and they wear it; give another to swap, sneak-click with an empty hand to take it back.
+  - **Squares:** tie-dyed hemp and rugs laid in a square of one look, 2x2 to 5x5, spread one pattern across it; the Shack's level sets the biggest square.
+  - Five levels in the Sensi Heights style, up to two Tie Dyers, and a hut block of its own. Never names a colour you haven't caught.
+- **The Hippie Helper:** hold it while placing tie-dye and each block is pinned to its square size (1x1 to 5x5), tiling on every side; sneak and scroll to change it. Crafted, or made at the Tie Dye Shack.
+- **The Dye Vat:** tie-dye without a colony, in colours you've caught. A plain piece and one to four terpene vials, in any of the eight patterns.
+- `/fourtwenty colours catchall [player]` (op level 2): catches every colour at once, for test worlds.
+- Handbook pages for the Tie Dye Shack and the Dye Vat.
 
 ### Changed
 - **Length trait rescaled:** Length 1 is now plain (x1), then x1.5, x2, x2.5 and x3 for ratings 2 to 5. Landrace and the strains infused from it start at Length 1, so no strain's high is ever shorter than its base time. Seeds already bred with ratings keep their numbers, and so run longer than before.
